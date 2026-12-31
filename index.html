@@ -152,6 +152,18 @@ body.skrinF.kanan #grafF{top:100vh;top:100dvh;left:0;transform:rotate(-90deg)}
 body.skrinF.kanan #penuhF{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,0px) + 40px);left:-16px;transform:rotate(-90deg)}
 }
 body:not(.skrinF) #penuhF{min-height:0;height:auto;box-shadow:inset 0 1px 0 #ffffff33;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#borang{position:relative}
+#cadang{position:absolute;left:0;right:0;z-index:50;background:#0c1a45;border:1.5px solid #22d3ee;border-radius:14px;box-shadow:0 12px 28px #000a;max-height:260px;overflow-y:auto}
+#borang #cadang button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0;padding:12px 14px;background:none;border:0;border-top:1px solid #1f4fa8;border-radius:0;color:#eef4ff;font:inherit;text-align:left;grid-area:auto;box-shadow:none}
+#borang #cadang button:first-child{border-top:0}#cadang small{color:#93a8d8;white-space:nowrap}
+.tag.ulang{color:#3a2500;background:linear-gradient(120deg,#fff0a8,#ffc928 45%,#e9a100);border:1px solid #ffe58a;white-space:nowrap;animation:denyut 2.4s ease-in-out infinite}
+@keyframes denyut{0%,100%{box-shadow:0 0 3px #ffc92866}50%{box-shadow:0 0 12px 3px #ffc928cc}}
+
+.baris-tag{display:flex;align-items:center;gap:5px;margin-top:4px}.baris-tag .tag{margin:0;flex:none}.baris-tag .tag.ulang{font-size:10px;padding:1px 7px}
+.baris-tag .tag.ulang{animation:denyut2 1.6s ease-in-out infinite}
+@keyframes denyut2{0%,100%{box-shadow:0 0 1px #ffc92833;filter:brightness(.95);transform:scale(1)}50%{box-shadow:0 0 7px 1px #ffc92899;filter:brightness(1.06);transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){@keyframes denyut2{0%,100%{box-shadow:0 0 1px #ffc92833;filter:brightness(.95)}50%{box-shadow:0 0 7px 1px #ffc92899;filter:brightness(1.06)}}}
+#borang label:has(>#nama){grid-column:1/-1}#nama{width:100%;box-sizing:border-box}
 </style>
 <form id="masuk"><h2>Bakso Kakcik</h2>
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
@@ -179,12 +191,13 @@ body:not(.skrinF) #penuhF{min-height:0;height:auto;box-shadow:inset 0 1px 0 #fff
 <div class="tab" id="t-tambah" hidden>
 <h2 id="tajuk">Tambah rekod</h2>
 <form id="borang">
+<div id="cadang" hidden></div>
 <div class="pilih" data-s="jenis"><button type="button" data-v="order">Jualan</button><button type="button" data-v="belanja">Belanja</button></div>
 <label class="sorok">Jenis rekod<select id="jenis"><option value="order">Order customer</option><option value="belanja">Belanja</option></select></label>
 <div class="two"><label>Tarikh<input id="tarikh" type="date" required></label>
 <label>Kategori<select id="kategori"></select></label></div>
 <div id="bOrder" style="display:grid;gap:10px">
-<label>Nama customer<input id="nama" maxlength="60"></label>
+<label>Nama customer<input id="nama" maxlength="60" autocomplete="off"></label>
 <div class="two"><label>Jumlah bekas<span class="langkah"><button type="button" data-q="-1">−</button><input id="qty" type="number" min="1" step="1" inputmode="numeric"><button type="button" data-q="1">+</button></span></label>
 <label>Harga 1 pcs (RM)<input id="harga" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
 <label>Jumlah harga (RM), auto kira<input id="jumlah" readonly value="0.00"></label>
@@ -267,11 +280,26 @@ function dalamTempoh(t){
   const d=new Date(now.getFullYear(),now.getMonth()-(p==="lepas"?1:0),1);
   return t.slice(0,7)===iso(d).slice(0,7);
 }
-let label={};
+// satu customer satu nama: huruf besar/kecil dan jarak berlebihan diabaikan
+const kunci=n=>String(n||"").trim().replace(/\s+/g," ").toLowerCase();
+let label={},ulang=new Set(),pelanggan=new Map();
 function nomborNama(){
-  const g=new Map();label={};
-  rekod.filter(x=>x.jenis==="order").sort((a,b)=>a.dibuat-b.dibuat).forEach(x=>{const k=x.nama.trim().toLowerCase();if(!g.has(k))g.set(k,[]);g.get(k).push(x)});
-  g.forEach(a=>{if(a.length>1)a.forEach((x,i)=>label[x.id]=x.nama.trim()+" "+(i+1))});
+  label={};ulang=new Set();pelanggan=new Map();
+  rekod.filter(x=>x.jenis==="order").sort((a,b)=>a.tarikh.localeCompare(b.tarikh)||a.dibuat-b.dibuat).forEach(x=>{
+    const k=kunci(x.nama);let p=pelanggan.get(k);
+    if(p)ulang.add(x.id);else pelanggan.set(k,p={nama:x.nama.trim().replace(/\s+/g," "),kali:0});
+    p.kali++;label[x.id]=p.nama;
+  });
+}
+// cadangan nama semasa menaip
+function cadang(){
+  const q=kunci($("nama").value),kotak=$("cadang");
+  const a=[...pelanggan].filter(([k])=>q&&k.includes(q)&&!(k===q&&kotak.dataset.dipilih===q))
+    .sort((x,y)=>y[0].startsWith(q)-x[0].startsWith(q)||y[1].kali-x[1].kali).slice(0,6);
+  kotak.replaceChildren(...a.map(([k,p])=>{const b=el("button");b.type="button";b.append(el("span",p.nama),el("small",p.kali+" kali order"));
+    b.onclick=()=>{$("nama").value=p.nama;kotak.dataset.dipilih=k;kotak.hidden=true};return b}));
+  kotak.hidden=!a.length;
+  const l=$("nama").closest("label");kotak.style.top=l.offsetTop+l.offsetHeight+4+"px";
 }
 function lukis(){
   nomborNama();
@@ -286,7 +314,7 @@ function lukis(){
   const p=Math.min(100,Math.max(0,parseFloat($("peratus").value)||0));
   const gaji=Math.round(Math.max(0,untung)*p/100);
   const cod=o.filter(x=>x.bayaran==="COD"),caj=jum(cod,x=>x.caj||0);
-  const orang=a=>new Set(a.map(x=>x.nama.trim().toLowerCase())).size;
+  const orang=a=>new Set(a.map(x=>kunci(x.nama))).size;
   const jubin=(id,a)=>$(id).replaceChildren(...a.map(([k,v])=>{const d=el("div");d.append(el("small",k),el("b",v));return d}));
   $("untung").textContent=rm(untung);$("untung").parentElement.classList.toggle("rugi",untung<0);
   jubin("agih",[["Gaji owner ("+p+"%)",rm(gaji)],["Baki untuk niaga",rm(untung-gaji)]]);
@@ -311,7 +339,7 @@ function lukis(){
 // customer yang order lebih daripada 1 hari, semua tarikh
 function senaraiRepeat(){
   const c=new Map();
-  rekod.filter(x=>x.jenis==="order").forEach(x=>{const k=x.nama.trim().toLowerCase(),d=c.get(k)||{n:x.nama.trim(),h:new Set(),q:0,rm:0,akhir:""};d.h.add(x.tarikh);d.q+=x.qty;d.rm+=x.jumlah+(x.caj||0);if(x.tarikh>d.akhir)d.akhir=x.tarikh;c.set(k,d)});
+  rekod.filter(x=>x.jenis==="order").forEach(x=>{const k=kunci(x.nama),d=c.get(k)||{n:x.nama.trim(),h:new Set(),q:0,rm:0,akhir:""};d.h.add(x.tarikh);d.q+=x.qty;d.rm+=x.jumlah+(x.caj||0);if(x.tarikh>d.akhir)d.akhir=x.tarikh;c.set(k,d)});
   const a=[...c.values()].filter(d=>d.h.size>1&&d.n.toLowerCase().includes($("cari").value.trim().toLowerCase())).sort((x,y)=>y.h.size-x.h.size||y.rm-x.rm);
   $("tajukSenarai").textContent="Repeat order · "+a.length+" orang";
   $("senarai").replaceChildren(...(a.length?a.map(d=>{const i=el("div",undefined,"item"),kiri=el("div"),n=el("div",d.n,"nama");
@@ -335,7 +363,7 @@ function graf(){
   $("beza").textContent=$("tempoh").value==="hari"&&s>0?(k>=s?"↑ +":"↓ ")+((k-s)/s*100).toFixed(1)+"% berbanding semalam":"";
 }
 function sejarah(nama){
-  const k=nama.trim().toLowerCase(),a=rekod.filter(x=>x.jenis==="order"&&x.nama.trim().toLowerCase()===k).sort((p,q)=>q.tarikh.localeCompare(p.tarikh));
+  const k=kunci(nama),a=rekod.filter(x=>x.jenis==="order"&&kunci(x.nama)===k).sort((p,q)=>q.tarikh.localeCompare(p.tarikh));
   const d=$("sejarah"),j=a.reduce((s,x)=>s+x.jumlah+(x.caj||0),0),q=a.reduce((s,x)=>s+x.qty,0);
   d.replaceChildren(el("h2",nama.trim()),el("p",a.length+" kali order · "+q+" bekas · "+rm(j)),
     ...a.map(x=>el("div",x.tarikh.split("-").reverse().join("/")+" · "+x.qty+" bekas · "+x.bayaran+" · "+rm(x.jumlah+(x.caj||0)))));
@@ -345,7 +373,7 @@ function baris1(x){
   const o=x.jenis==="order",d=el("div",undefined,o?"item":"item blj"),kiri=el("div"),kanan=el("div",undefined,"kanan");
   kiri.append(el("div",o?label[x.id]||x.nama:x.butiran||"Belanja"),el("small",x.tarikh.split("-").reverse().join("/")+" · "+x.kategori+(o?" · "+x.qty+" pcs"+(x.caj?" (caj "+rm(x.caj)+")":""):"")));
   if(o){const n=kiri.firstChild;n.classList.add("nama");n.onclick=()=>sejarah(x.nama)}
-  if(o)kiri.lastChild.append(el("span",x.bayaran,"tag "+x.bayaran));
+  if(o){const t=el("span",undefined,"baris-tag");t.append(el("span",x.bayaran,"tag "+x.bayaran));if(ulang.has(x.id))t.append(el("span","↻ Repeated Order","tag ulang"));kiri.lastChild.append(t)}
   kanan.append(el("div",(o?"+ ":"− ")+rm(x.jumlah),o?"":"bad"));
   if(boleh){
     const e=el("button","Edit","kecil"),h=el("button","Padam","kecil");e.type=h.type="button";
@@ -389,7 +417,7 @@ function prestasi(){
     i.style.setProperty("--h",d.rm/maks*100+"%");t.append(i);a.append(el("small",d.q+" bekas"));r.append(el("div",nama(k)),t,a);return r;
   }):[el("p","Belum ada jualan untuk "+(harian?"bulan":"tahun")+" ini.","mut")]));
   const c=new Map();
-  o.filter(x=>x.tarikh.startsWith(v)).forEach(x=>{const k=x.nama.trim().toLowerCase(),d=c.get(k)||{n:x.nama.trim(),h:new Set(),q:0,rm:0};d.h.add(x.tarikh);d.q+=x.qty;d.rm+=x.jumlah+(x.caj||0);c.set(k,d)});
+  o.filter(x=>x.tarikh.startsWith(v)).forEach(x=>{const k=kunci(x.nama),d=c.get(k)||{n:x.nama.trim(),h:new Set(),q:0,rm:0};d.h.add(x.tarikh);d.q+=x.qty;d.rm+=x.jumlah+(x.caj||0);c.set(k,d)});
   const org=[...c.values()].sort((a,b)=>b.rm-a.rm);
   $("statC").replaceChildren(...[["Jumlah customer",org.length+" orang"],["Repeat (lebih 1 hari)",org.filter(d=>d.h.size>1).length+" orang"]].map(([k,t])=>{const d=el("div");d.append(el("small",k),el("b",t));return d}));
   $("topC").replaceChildren(...org.slice(0,5).map(d=>{const tr=el("tr");tr.append(el("td",d.n),el("td",String(d.h.size)),el("td",String(d.q)),el("td",rm(d.rm)));return tr}));
@@ -444,6 +472,10 @@ $("borang").oninput=tukar;
 $("tempoh").onchange=lukis;
 $("tapis").onchange=lukis;
 $("cari").oninput=lukis;
+$("nama").addEventListener("input",()=>{$("cadang").dataset.dipilih="";cadang()});
+$("nama").addEventListener("focus",cadang);
+document.addEventListener("click",e=>{if(e.target!==$("nama")&&!$("cadang").contains(e.target))$("cadang").hidden=true});
+$("borang").addEventListener("submit",()=>$("cadang").hidden=true);
 $("mod").onchange=()=>{$("masa2").value="";prestasi()};
 $("masa2").onchange=prestasi;
 $("tglSenarai").oninput=lukis;
@@ -481,7 +513,7 @@ $("borang").onsubmit=async ev=>{
   const o=$("jenis").value==="order",id=edit||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const lama=rekod.find(x=>x.id===id);
   const x={jenis:$("jenis").value,tarikh:$("tarikh").value,kategori:$("kategori").value,dibuat:lama?lama.dibuat:Date.now()};
-  if(o)Object.assign(x,{nama:$("nama").value.trim(),qty:Number($("qty").value),harga:sen($("harga").value),jumlah:Number($("qty").value)*sen($("harga").value),bayaran:$("bayaran").value,caj:$("bayaran").value==="COD"?sen($("caj").value):0});
+  if(o)Object.assign(x,{nama:pelanggan.get(kunci($("nama").value))?.nama||$("nama").value.trim().replace(/\s+/g," "),qty:Number($("qty").value),harga:sen($("harga").value),jumlah:Number($("qty").value)*sen($("harga").value),bayaran:$("bayaran").value,caj:$("bayaran").value==="COD"?sen($("caj").value):0});
   else Object.assign(x,{butiran:$("butiran").value.trim(),jumlah:sen($("kos").value)});
   $("simpan").disabled=true;
   document.activeElement?.blur();
