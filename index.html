@@ -201,6 +201,9 @@ body.skrin.kanan #penuh{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,
 <div id="kotakCarta"><button type="button" id="penuh">⛶ Skrin penuh</button>
 <div class="card" id="carta"></div></div>
 <p class="mut kecilT">Jualan termasuk caj COD.</p>
+<h2>Cash Flow</h2>
+<div class="jubin dua" id="statF"></div>
+<section class="card" id="grafF"></section>
 <h2>Customer</h2>
 <div class="jubin dua" id="statC"></div>
 <section class="card"><table><thead><tr><th>Top 5</th><th>Hari order</th><th>Bekas</th><th>Jumlah</th></tr></thead><tbody id="topC"></tbody></table></section>
@@ -374,6 +377,17 @@ function prestasi(){
   const org=[...c.values()].sort((a,b)=>b.rm-a.rm);
   $("statC").replaceChildren(...[["Jumlah customer",org.length+" orang"],["Repeat (lebih 1 hari)",org.filter(d=>d.h.size>1).length+" orang"]].map(([k,t])=>{const d=el("div");d.append(el("small",k),el("b",t));return d}));
   $("topC").replaceChildren(...org.slice(0,5).map(d=>{const tr=el("tr");tr.append(el("td",d.n),el("td",String(d.h.size)),el("td",String(d.q)),el("td",rm(d.rm)));return tr}));
+  // cash flow ikut tempoh yang dipilih (bulan atau tahun)
+  const nilai=x=>x.jumlah+(x.caj||0),dalam=rekod.filter(x=>x.tarikh.startsWith(v)),
+  tambah=(a,j)=>a.filter(x=>x.jenis===j).reduce((t,x)=>t+nilai(x),0),
+  masuk=tambah(dalam,"order"),keluar=tambah(dalam,"belanja"),sampai=rekod.filter(x=>x.tarikh.slice(0,v.length)<=v);
+  $("statF").replaceChildren(...[["Duit masuk",masuk,"#5dfcc0"],["Duit keluar",keluar,"#ff7a9c"],["Baki tempoh ini",masuk-keluar,"#fff"],["Baki terkumpul",tambah(sampai,"order")-tambah(sampai,"belanja"),"#ffd54a"]].map(([k,n,w])=>{const d=el("div"),b=el("b",rm(n));b.style.color=w;d.append(el("small",k),b);return d}));
+  const hari=[...new Set(dalam.map(x=>x.tarikh))].sort();let m=0,k=0;
+  const T=hari.map(t=>{const a=dalam.filter(x=>x.tarikh===t);return{t,m:m+=tambah(a,"order"),k:k+=tambah(a,"belanja")}}),puncak=Math.max(1,m,k),
+  X=i=>T.length>1?14+i*312/(T.length-1):170,Y=n=>128-n/puncak*104,
+  garis=(f,w)=>'<polyline fill="none" stroke="'+w+'" stroke-width="3" points="'+T.map((d,i)=>X(i)+","+Y(d[f])).join(" ")+'"/>'+T.map((d,i)=>'<circle cx="'+X(i)+'" cy="'+Y(d[f])+'" r="3" fill="'+w+'"/>').join(""),
+  tg=d=>d.t.slice(8)+"/"+d.t.slice(5,7);
+  $("grafF").innerHTML=T.length?'<svg viewBox="0 0 340 150" style="width:100%;display:block;font-size:11px"><text x="10" y="11" fill="#5dfcc0">● Masuk</text><text x="80" y="11" fill="#ff7a9c">● Keluar</text>'+garis("m","#5dfcc0")+garis("k","#ff7a9c")+'<text x="10" y="146" fill="#93a8d8">'+tg(T[0])+'</text><text x="330" y="146" text-anchor="end" fill="#93a8d8">'+tg(T[T.length-1])+'</text></svg>':"Belum ada rekod.";
 }
 // kecilkan paparan supaya muat tinggi skrin (tidak semasa keyboard terbuka)
 function muat(){
