@@ -136,6 +136,7 @@ body.skrin.kanan #carta{top:100vh;top:100dvh;left:0;transform:rotate(-90deg);pad
 body.skrin.kanan #penuh{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,0px) + 40px);left:-16px;transform:rotate(-90deg)}
 }
 .card.hero{padding-top:10px!important;padding-bottom:10px!important}.hero .atasUntung{gap:2px;margin:0;padding-bottom:4px}.hero .atasUntung>div+div{padding:0 0 2px!important}.hero .atasUntung #totalJ{font-size:30px;line-height:1.15}.hero .atasUntung #untung{font-size:19px;line-height:1.2;margin:0}.hero #beza{font-size:12px}.atasUntung>div:first-child::after{width:46px;height:46px}.hero .jubin{margin-top:4px}.hero .jubin div{padding-top:4px;padding-bottom:4px}
+.logo svg{width:165px}#sapa{font-size:12px;line-height:1.3;margin:0}#sapa b{font-size:16px}#sapa #siapa{font-size:11px!important}#atas label{gap:2px}#atas input,#atas select{padding-top:5px;padding-bottom:5px;min-height:0}#kadGraf{padding:8px 10px}#graf svg{max-height:none}#graf text{font-size:12px}
 </style>
 <form id="masuk"><h2>Bakso Kakcik</h2>
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
@@ -151,7 +152,7 @@ body.skrin.kanan #penuh{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,
 <div class="tab" id="t-ringkas">
 <section class="card hero"><div class="atasUntung"><div><div class="mut">Untung</div><div id="untung" class="untung">RM 0.00</div><div id="beza"></div></div><div><div class="mut">Total jualan (termasuk caj COD)</div><div id="totalJ" class="untung">RM 0.00</div></div></div><div class="jubin dua" id="agih"></div></section>
 <div class="jubin" id="duit"></div>
-<section class="card"><b>Graf Jualan 7 Hari</b><div id="graf"></div></section>
+<section class="card" id="kadGraf"><b>Graf Jualan 7 Hari</b><div id="graf"></div></section>
 <button type="button" id="mula">+ Tambah Rekod</button>
 <div class="card"><dl id="order"></dl></div>
 <div class="mut kecilT">Customer ikut bayaran</div>
@@ -185,7 +186,8 @@ body.skrin.kanan #penuh{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,
 </form>
 
 <h2 id="tajukSenarai">Senarai rekod</h2>
-<select id="tapis" aria-label="Tapis rekod"><option value="">Semua rekod</option><option>COD</option><option>QR</option><option>Cash</option><option value="o">Semua order</option><option value="b:">Semua belanja</option><option value="b:Barang basah">Belanja: Barang basah</option><option value="b:Barang kering">Belanja: Barang kering</option><option value="b:Minyak kereta/motor">Belanja: Minyak kereta/motor</option></select>
+<input id="cari" type="search" placeholder="🔍 Cari nama customer atau barang" aria-label="Cari rekod" style="width:100%;box-sizing:border-box;margin-bottom:8px">
+<select id="tapis" aria-label="Tapis rekod"><option value="">Semua rekod</option><option>COD</option><option>QR</option><option>Cash</option><option value="o">Semua order</option><option value="r">🔁 Repeat order</option><option value="b:">Semua belanja</option><option value="b:Barang basah">Belanja: Barang basah</option><option value="b:Barang kering">Belanja: Barang kering</option><option value="b:Minyak kereta/motor">Belanja: Minyak kereta/motor</option></select>
 <div class="two" style="align-items:end"><label>Filter tarikh<input id="tglSenarai" type="date"></label>
 <button type="button" class="kecil" id="tglKosong" style="height:38px">Semua tarikh</button></div>
 <div id="senarai"></div>
@@ -278,12 +280,25 @@ function lukis(){
   jubin("cara",["COD","QR","Cash"].map(m=>{const a=o.filter(x=>x.bayaran===m);return[m,orang(a)+" orang"]}));
   ["COD","QR","Cash"].forEach((m,i)=>$("cara").children[i].append(el("b",rm(jum(o.filter(x=>x.bayaran===m),x=>x.jumlah+(x.caj||0))))));
   $("kat").replaceChildren(...[...KAT,"Minyak kereta/motor",...(b.some(x=>x.kategori==="Lain-lain")?["Lain-lain"]:[])].map(k=>{const tr=el("tr");tr.append(el("td",k),el("td",rm(jum(o.filter(x=>x.kategori===k)))),el("td",rm(jum(b.filter(x=>x.kategori===k)))));return tr}));
-  const f=$("tapis").value,tg=$("tglSenarai").value;
+  const f=$("tapis").value,cari=$("cari").value.trim().toLowerCase(),tg=cari?"":$("tglSenarai").value;
   const asas=rekod.filter(x=>!tg||x.tarikh===tg).sort((a,b)=>b.tarikh.localeCompare(a.tarikh)||b.dibuat-a.dibuat);
   const bk=f.startsWith("b:")?f.slice(2):null;
   const s=bk!==null?asas.filter(x=>x.jenis==="belanja"&&(!bk||x.kategori===bk)):f?asas.filter(x=>x.jenis==="order"&&(f==="o"||x.bayaran===f)):asas;
   $("tajukSenarai").textContent="Senarai rekod · "+(tg?tg.split("-").reverse().join("/"):"Semua tarikh");
-  $("senarai").replaceChildren(...(s.length?s.map(baris1):[el("p",bk!==null?"Belum ada belanja"+(bk?" "+bk:"")+".":f?"Belum ada order"+(f==="o"?"":" "+f)+".":"Belum ada rekod.","mut")]));
+  const jumpa=cari?s.filter(x=>(x.nama||x.butiran||"").toLowerCase().includes(cari)):s;
+  $("senarai").replaceChildren(...(jumpa.length?jumpa.map(baris1):[el("p",bk!==null?"Belum ada belanja"+(bk?" "+bk:"")+".":f?"Belum ada order"+(f==="o"?"":" "+f)+".":"Belum ada rekod.","mut")]));
+  if(cari&&!jumpa.length)$("senarai").replaceChildren(el("p","Tak jumpa \""+cari+"\".","mut"));
+  if(f==="r")senaraiRepeat();
+}
+// customer yang order lebih daripada 1 hari, semua tarikh
+function senaraiRepeat(){
+  const c=new Map();
+  rekod.filter(x=>x.jenis==="order").forEach(x=>{const k=x.nama.trim().toLowerCase(),d=c.get(k)||{n:x.nama.trim(),h:new Set(),q:0,rm:0,akhir:""};d.h.add(x.tarikh);d.q+=x.qty;d.rm+=x.jumlah+(x.caj||0);if(x.tarikh>d.akhir)d.akhir=x.tarikh;c.set(k,d)});
+  const a=[...c.values()].filter(d=>d.h.size>1&&d.n.toLowerCase().includes($("cari").value.trim().toLowerCase())).sort((x,y)=>y.h.size-x.h.size||y.rm-x.rm);
+  $("tajukSenarai").textContent="Repeat order · "+a.length+" orang";
+  $("senarai").replaceChildren(...(a.length?a.map(d=>{const i=el("div",undefined,"item"),kiri=el("div"),n=el("div",d.n,"nama");
+    kiri.append(n,el("div",d.h.size+" hari order · "+d.q+" bekas · last "+d.akhir.split("-").reverse().join("/"),"mut"));
+    i.append(kiri,el("div",rm(d.rm)));i.onclick=()=>sejarah(d.n);return i}):[el("p","Belum ada customer repeat.","mut")]));
 }
 let titik=-1,tekanAsal=-1;
 // tekan di luar graf: tutup butiran
@@ -292,8 +307,8 @@ function graf(){
   const h=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const t=iso(d),a=rekod.filter(x=>x.tarikh===t);
     const j=a.filter(x=>x.jenis==="order").reduce((s,x)=>s+x.jumlah+(x.caj||0),0),b=a.filter(x=>x.jenis==="belanja").reduce((s,x)=>s+x.jumlah,0);
     return{q:a.filter(x=>x.jenis==="order").reduce((s,x)=>s+x.qty,0),tg:d.getDate()+"/"+(d.getMonth()+1),n:["Aha","Isn","Sel","Rab","Kha","Jum","Sab"][d.getDay()],j,u:j-b}});
-  const m=Math.max(1,...h.map(x=>x.j)),P=h.map((x,i)=>[20+i*50,112-x.j/m*90]),g=P.map(p=>p.join(",")).join(" ");
-  $("graf").innerHTML='<svg viewBox="0 0 340 158"><polygon points="20,120 '+g+' 320,120" fill="#22d3ee22"/><polyline points="'+g+'" fill="none" stroke="#22d3ee" stroke-width="3"/>'+P.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#fff"/><text x="'+p[0]+'" y="138" text-anchor="middle">'+h[i].n+'</text><text x="'+p[0]+'" y="152" text-anchor="middle">'+h[i].tg+'</text>').join("")+(titik<0?'<text x="335" y="12" text-anchor="end">Tekan titik untuk tengok bekas</text>':'<line x1="'+P[titik][0]+'" x2="'+P[titik][0]+'" y1="20" y2="122" stroke="#ffd54a" stroke-dasharray="4 3"/><circle cx="'+P[titik][0]+'" cy="'+P[titik][1]+'" r="6" fill="#ffd54a"/><rect x="40" y="0" width="260" height="18" rx="6" fill="#ffd54a"/><text x="170" y="13" text-anchor="middle" style="fill:#04122b;font-weight:700">'+h[titik].n+" "+h[titik].tg+" · "+h[titik].q+" bekas · "+rm(h[titik].j)+'</text>')+'</svg>';
+  const m=Math.max(1,...h.map(x=>x.j)),P=h.map((x,i)=>[20+i*50,150-x.j/m*126]),g=P.map(p=>p.join(",")).join(" ");
+  $("graf").innerHTML='<svg viewBox="0 0 340 196"><polygon points="20,158 '+g+' 320,158" fill="#22d3ee22"/><polyline points="'+g+'" fill="none" stroke="#22d3ee" stroke-width="3"/>'+P.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#fff"/><text x="'+p[0]+'" y="176" text-anchor="middle">'+h[i].n+'</text><text x="'+p[0]+'" y="190" text-anchor="middle">'+h[i].tg+'</text>').join("")+(titik<0?'<text x="335" y="12" text-anchor="end">Tekan titik untuk tengok bekas</text>':'<line x1="'+P[titik][0]+'" x2="'+P[titik][0]+'" y1="20" y2="160" stroke="#ffd54a" stroke-dasharray="4 3"/><circle cx="'+P[titik][0]+'" cy="'+P[titik][1]+'" r="6" fill="#ffd54a"/><rect x="40" y="0" width="260" height="18" rx="6" fill="#ffd54a"/><text x="170" y="13" text-anchor="middle" style="fill:#04122b;font-weight:700">'+h[titik].n+" "+h[titik].tg+" · "+h[titik].q+" bekas · "+rm(h[titik].j)+'</text>')+'</svg>';
   const kira=e=>{const r=$("graf").getBoundingClientRect();return Math.max(0,Math.min(6,Math.round(((e.clientX-r.left)/r.width*340-20)/50)))};
   $("graf").onpointerdown=e=>{const i=kira(e);tekanAsal=i;titik=i===titik?-1:i;graf()};
   $("graf").onpointermove=e=>{if(!e.buttons)return;const i=kira(e);if(i!==tekanAsal){tekanAsal=titik=i;graf()}};
@@ -331,7 +346,7 @@ function mula(x){
   tukar();$("tajuk").textContent="Edit rekod";$("batal").hidden=false;buka("tambah");
 }
 function reset(){
-  edit=null;["nama","qty","harga","caj","butiran","kos"].forEach(i=>$(i).value="");
+  edit=null;$("tarikh").value=iso(new Date());["nama","qty","harga","caj","butiran","kos"].forEach(i=>$(i).value="");
   $("tajuk").textContent="Tambah rekod";$("batal").hidden=true;tukar();
 }
 let simpanDoc,padam;
@@ -374,6 +389,7 @@ addEventListener("resize",muat);
 document.addEventListener("focusout",()=>setTimeout(muat,300));
 document.addEventListener("change",()=>setTimeout(muat,0));
 function buka(t){
+  if(t==="tambah"&&!edit)$("tarikh").value=iso(new Date());
   document.querySelectorAll(".tab").forEach(e=>e.hidden=e.id!=="t-"+t);
   document.querySelectorAll("nav button").forEach(e=>e.dataset.t===t?e.setAttribute("aria-current","page"):e.removeAttribute("aria-current"));
   $("atas").hidden=$("sapa").hidden=t!=="ringkas";
@@ -386,6 +402,7 @@ $("jenis").onchange=()=>{isiKategori();tukar()};
 $("borang").oninput=tukar;
 $("tempoh").onchange=lukis;
 $("tapis").onchange=lukis;
+$("cari").oninput=lukis;
 $("mod").onchange=()=>{$("masa2").value="";prestasi()};
 $("masa2").onchange=prestasi;
 $("tglSenarai").oninput=lukis;
@@ -426,6 +443,8 @@ $("borang").onsubmit=async ev=>{
   $("simpan").disabled=!boleh;
 };
 $("tarikh").value=iso(new Date());isiKategori();tukar();lukis();
+// app dibuka semula pada hari lain: tarikh ikut hari ini
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!edit){$("tarikh").value=iso(new Date());lukis()}});
 
 muat();
 let henti=[],uid=null;
