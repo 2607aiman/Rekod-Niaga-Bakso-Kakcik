@@ -164,6 +164,7 @@ body:not(.skrinF) #penuhF{min-height:0;height:auto;box-shadow:inset 0 1px 0 #fff
 @keyframes denyut2{0%,100%{box-shadow:0 0 1px #ffc92833;filter:brightness(.95);transform:scale(1)}50%{box-shadow:0 0 7px 1px #ffc92899;filter:brightness(1.06);transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){@keyframes denyut2{0%,100%{box-shadow:0 0 1px #ffc92833;filter:brightness(.95)}50%{box-shadow:0 0 7px 1px #ffc92899;filter:brightness(1.06)}}}
 #borang label:has(>#nama){grid-column:1/-1}#nama{width:100%;box-sizing:border-box}
+#nama,#butiran,#senarai .item>div:nth-child(1)>div:first-child,#cadang span,#topC td:first-child,#sejarah h2{text-transform:uppercase}
 </style>
 <form id="masuk"><h2>Bakso Kakcik</h2>
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
@@ -197,7 +198,7 @@ body:not(.skrinF) #penuhF{min-height:0;height:auto;box-shadow:inset 0 1px 0 #fff
 <div class="two"><label>Tarikh<input id="tarikh" type="date" required></label>
 <label>Kategori<select id="kategori"></select></label></div>
 <div id="bOrder" style="display:grid;gap:10px">
-<label>Nama customer<input id="nama" maxlength="60" autocomplete="off"></label>
+<label>Nama customer<input autocapitalize="characters" id="nama" maxlength="60" autocomplete="off"></label>
 <div class="two"><label>Jumlah bekas<span class="langkah"><button type="button" data-q="-1">−</button><input id="qty" type="number" min="1" step="1" inputmode="numeric"><button type="button" data-q="1">+</button></span></label>
 <label>Harga 1 pcs (RM)<input id="harga" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
 <label>Jumlah harga (RM), auto kira<input id="jumlah" readonly value="0.00"></label>
@@ -206,7 +207,7 @@ body:not(.skrinF) #penuhF{min-height:0;height:auto;box-shadow:inset 0 1px 0 #fff
 <label id="bCaj">Caj COD (RM)<input id="caj" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
 </div>
 <div id="bBelanja" style="display:grid;gap:10px">
-<label>Butiran belanja<input id="butiran" maxlength="80"></label>
+<label>Butiran belanja<input autocapitalize="characters" id="butiran" maxlength="80"></label>
 <label>Jumlah belanja (RM)<input id="kos" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
 </div>
 <button id="simpan" disabled>Simpan rekod</button>
@@ -514,8 +515,8 @@ $("borang").onsubmit=async ev=>{
   const o=$("jenis").value==="order",id=edit||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const lama=rekod.find(x=>x.id===id);
   const x={jenis:$("jenis").value,tarikh:$("tarikh").value,kategori:$("kategori").value,dibuat:lama?lama.dibuat:Date.now()};
-  if(o)Object.assign(x,{nama:pelanggan.get(kunci($("nama").value))?.nama||$("nama").value.trim().replace(/\s+/g," "),qty:Number($("qty").value),harga:sen($("harga").value),jumlah:Number($("qty").value)*sen($("harga").value),bayaran:$("bayaran").value,caj:$("bayaran").value==="COD"?sen($("caj").value):0});
-  else Object.assign(x,{butiran:$("butiran").value.trim(),jumlah:sen($("kos").value)});
+  if(o)Object.assign(x,{nama:$("nama").value.trim().replace(/\s+/g," ").toUpperCase(),qty:Number($("qty").value),harga:sen($("harga").value),jumlah:Number($("qty").value)*sen($("harga").value),bayaran:$("bayaran").value,caj:$("bayaran").value==="COD"?sen($("caj").value):0});
+  else Object.assign(x,{butiran:$("butiran").value.trim().toUpperCase(),jumlah:sen($("kos").value)});
   $("simpan").disabled=true;
   document.activeElement?.blur();
   try{await simpanDoc(id,x);reset();$("status").textContent="Rekod disimpan.";scrollTo({top:0,left:0,behavior:"smooth"})}
