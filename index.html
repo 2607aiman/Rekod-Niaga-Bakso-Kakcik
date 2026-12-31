@@ -137,6 +137,21 @@ body.skrin.kanan #penuh{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,
 }
 .card.hero{padding-top:10px!important;padding-bottom:10px!important}.hero .atasUntung{gap:2px;margin:0;padding-bottom:4px}.hero .atasUntung>div+div{padding:0 0 2px!important}.hero .atasUntung #totalJ{font-size:30px;line-height:1.15}.hero .atasUntung #untung{font-size:19px;line-height:1.2;margin:0}.hero #beza{font-size:12px}.atasUntung>div:first-child::after{width:46px;height:46px}.hero .jubin{margin-top:4px}.hero .jubin div{padding-top:4px;padding-bottom:4px}
 .logo svg{width:165px}#sapa{font-size:12px;line-height:1.3;margin:0}#sapa b{font-size:16px}#sapa #siapa{font-size:11px!important}#atas label{gap:2px}#atas input,#atas select{padding-top:5px;padding-bottom:5px;min-height:0}#kadGraf{padding:8px 10px}#graf svg{max-height:none}#graf text{font-size:12px}
+#grafF{touch-action:pan-y;cursor:pointer}
+#kotakF{position:relative}#kotakF #grafF{padding-bottom:40px}
+#penuhF{position:absolute;right:8px;bottom:8px;margin:0;padding:3px 9px;font:inherit;font-size:11px;font-weight:700;line-height:1.4;border-radius:8px;background:#ffffff14;border:1px solid #ffffff40;color:#eef4ff;z-index:2}
+body.skrinF{overflow:hidden}
+body.skrinF #grafF{position:fixed;inset:0;z-index:100;margin:0;border:0;border-radius:0;background:#050b24;box-sizing:border-box;padding:52px 14px 10px!important;display:flex;align-items:center;justify-content:center;touch-action:none}
+body.skrinF #grafF svg{width:min(100%,calc((100vh - 70px) * 1.97))!important;height:auto}
+body.skrinF #penuhF{position:fixed;z-index:101;right:12px;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 10px);font-size:14px;padding:8px 14px;background:#12306e;border-color:#22d3ee;color:#22d3ee}
+@media (orientation:portrait){
+body.skrinF #grafF{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
+body.skrinF #grafF svg{width:min(100%,calc((100vw - 70px) * 1.97))!important}
+body.skrinF #penuhF{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);right:-16px;transform:rotate(90deg)}
+body.skrinF.kanan #grafF{top:100vh;top:100dvh;left:0;transform:rotate(-90deg)}
+body.skrinF.kanan #penuhF{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,0px) + 40px);left:-16px;transform:rotate(-90deg)}
+}
+body:not(.skrinF) #penuhF{min-height:0;height:auto;box-shadow:inset 0 1px 0 #ffffff33;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 </style>
 <form id="masuk"><h2>Bakso Kakcik</h2>
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
@@ -203,7 +218,7 @@ body.skrin.kanan #penuh{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,
 <p class="mut kecilT">Jualan termasuk caj COD.</p>
 <h2>Cash Flow</h2>
 <div class="jubin dua" id="statF"></div>
-<section class="card" id="grafF"></section>
+<div id="kotakF"><section class="card" id="grafF"></section><button type="button" id="penuhF">⛶ Skrin penuh</button></div>
 <h2>Customer</h2>
 <div class="jubin dua" id="statC"></div>
 <section class="card"><table><thead><tr><th>Top 5</th><th>Hari order</th><th>Bekas</th><th>Jumlah</th></tr></thead><tbody id="topC"></tbody></table></section>
@@ -303,7 +318,8 @@ function senaraiRepeat(){
     kiri.append(n,el("div",d.h.size+" hari order · "+d.q+" bekas · last "+d.akhir.split("-").reverse().join("/"),"mut"));
     i.append(kiri,el("div",rm(d.rm)));i.onclick=()=>sejarah(d.n);return i}):[el("p","Belum ada customer repeat.","mut")]));
 }
-let titik=-1,tekanAsal=-1;
+let titik=-1,tekanAsal=-1,titikF=-1,tekanF=-1,tutupF=null;
+document.addEventListener("pointerdown",e=>{if(tutupF&&!e.composedPath().includes($("grafF"))&&e.target.id!=="penuhF")tutupF()});
 // tekan di luar graf: tutup butiran
 document.addEventListener("pointerdown",e=>{if(titik>=0&&!e.composedPath().includes($("graf"))){titik=-1;graf()}});
 function graf(){
@@ -387,7 +403,18 @@ function prestasi(){
   X=i=>T.length>1?14+i*312/(T.length-1):170,Y=n=>128-n/puncak*104,
   garis=(f,w)=>'<polyline fill="none" stroke="'+w+'" stroke-width="3" points="'+T.map((d,i)=>X(i)+","+Y(d[f])).join(" ")+'"/>'+T.map((d,i)=>'<circle cx="'+X(i)+'" cy="'+Y(d[f])+'" r="3" fill="'+w+'"/>').join(""),
   tg=d=>d.t.slice(8)+"/"+d.t.slice(5,7);
-  $("grafF").innerHTML=T.length?'<svg viewBox="0 0 340 150" style="width:100%;display:block;font-size:11px"><text x="10" y="11" fill="#5dfcc0">● Masuk</text><text x="80" y="11" fill="#ff7a9c">● Keluar</text>'+garis("m","#5dfcc0")+garis("k","#ff7a9c")+'<text x="10" y="146" fill="#93a8d8">'+tg(T[0])+'</text><text x="330" y="146" text-anchor="end" fill="#93a8d8">'+tg(T[T.length-1])+'</text></svg>':"Belum ada rekod.";
+  // tekan titik: tunjuk masuk dan keluar pada hari tu
+  const butiran=()=>{const i=titikF;if(i<0||i>=T.length)return "";const d=T[i],a=dalam.filter(x=>x.tarikh===d.t);
+    return '<line x1="'+X(i)+'" x2="'+X(i)+'" y1="14" y2="130" stroke="#ffd54a" stroke-dasharray="4 3"/><circle cx="'+X(i)+'" cy="'+Y(d.m)+'" r="6" fill="#5dfcc0"/><circle cx="'+X(i)+'" cy="'+Y(d.k)+'" r="6" fill="#ff7a9c"/><rect x="10" y="-20" width="320" height="18" rx="6" fill="#ffd54a"/><text x="170" y="-7" text-anchor="middle" style="fill:#04122b;font-weight:700">'+tg(d)+" · masuk "+rm(tambah(a,"order"))+" · keluar "+rm(tambah(a,"belanja"))+'</text>'};
+  const lukisF=()=>{$("grafF").innerHTML=T.length?'<svg viewBox="0 -22 340 172" style="width:100%;display:block;font-size:11px"><text x="10" y="11" fill="#5dfcc0">● Masuk</text><text x="80" y="11" fill="#ff7a9c">● Keluar</text>'+garis("m","#5dfcc0")+garis("k","#ff7a9c")+'<text x="10" y="146" fill="#93a8d8">'+tg(T[0])+'</text><text x="330" y="146" text-anchor="end" fill="#93a8d8">'+tg(T[T.length-1])+'</text>'+butiran()+'</svg>':"Belum ada rekod.";};
+  lukisF();
+  // bila diputar, paksi graf ikut arah menegak skrin
+  const kira=e=>{const el2=$("grafF").querySelector("svg");if(!el2||T.length<2)return 0;const r=el2.getBoundingClientRect(),c=document.body.classList,putar=c.contains("skrinF")&&innerHeight>innerWidth;
+    const n=!putar?(e.clientX-r.left)/r.width:c.contains("kanan")?(r.bottom-e.clientY)/r.height:(e.clientY-r.top)/r.height;
+    return Math.max(0,Math.min(T.length-1,Math.round((n*340-14)*(T.length-1)/312)))};
+  $("grafF").onpointerdown=e=>{const i=kira(e);tekanF=i;titikF=i===titikF?-1:i;lukisF()};
+  $("grafF").onpointermove=e=>{if(!e.buttons)return;const i=kira(e);if(i!==tekanF){tekanF=titikF=i;lukisF()}};
+  tutupF=()=>{if(titikF>=0){titikF=-1;lukisF()}};
 }
 // kecilkan paparan supaya muat tinggi skrin (tidak semasa keyboard terbuka)
 function muat(){
@@ -428,6 +455,12 @@ $("batal").onclick=reset;
 $("mula").onclick=()=>buka("tambah");
 // ikut sensor: gamma positif = telefon dipusing ke kanan
 const sensor=e=>{if(e.gamma>35)document.body.classList.add("kanan");else if(e.gamma<-35)document.body.classList.remove("kanan")};
+$("penuhF").onclick=()=>{
+  const p=document.body.classList.toggle("skrinF");$("penuhF").textContent=p?"✕ Tutup":"⛶ Skrin penuh";
+  if(!p){removeEventListener("deviceorientation",sensor);document.body.classList.remove("kanan");return}
+  const mula=()=>addEventListener("deviceorientation",sensor),D=window.DeviceOrientationEvent;
+  if(D?.requestPermission)D.requestPermission().then(r=>{if(r==="granted")mula()}).catch(()=>{});else mula();
+};
 $("penuh").addEventListener("click",()=>{
   if(document.body.classList.contains("skrin")){removeEventListener("deviceorientation",sensor);document.body.classList.remove("kanan");return}
   const mula=()=>addEventListener("deviceorientation",sensor),D=window.DeviceOrientationEvent;
