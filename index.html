@@ -119,6 +119,22 @@ button#simpan,#mula,.pilih button[aria-pressed=true]{background:linear-gradient(
 dialog{background:#0c1a45;color:#eef4ff;border:1.5px solid #22d3ee;border-radius:18px;width:min(88vw,400px);max-height:75vh;padding:18px}dialog::backdrop{background:#000a}dialog div{padding:9px 0;border-top:1px solid #1f4fa8;font-size:14px}dialog button{width:100%;margin-top:10px;padding:12px;border:0;border-radius:12px;background:#22d3ee;color:#04122b;font-weight:700}
 .atasUntung>div+div{order:-1;padding:0 0 10px!important}
 .hero .atasUntung #totalJ{font-size:42px}.hero .atasUntung #untung{font-size:24px}
+#penuh{justify-self:end;margin:0 0 6px auto;display:block;background:#12306e;color:#22d3ee;border:1px solid #22d3ee;border-radius:12px;padding:8px 14px;font:inherit;font-weight:700}
+body.skrin{overflow:hidden}
+body.skrin #carta{position:fixed;inset:0;z-index:100;margin:0;height:auto;max-width:none;border-radius:0;border:0;background:#050b24;padding:calc(env(safe-area-inset-top,0px) + 64px) 12px calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box}
+body.skrin #carta .bar>div:nth-child(2){height:calc(100dvh - 210px - env(safe-area-inset-top,0px));width:18px}
+body.skrin #penuh{position:fixed;z-index:101;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px)}
+#kotakCarta{position:relative}body:not(.skrin) #penuh{position:absolute;top:8px;right:8px;margin:0;z-index:2;padding:5px 10px;font-size:12px}body:not(.skrin) #carta{padding-top:62px;height:252px;box-sizing:border-box}
+body:not(.skrin) #penuh{top:auto;bottom:8px;right:8px;padding:3px 9px;min-height:0;height:auto;font-size:11px;line-height:1.4;width:auto;border-radius:8px;background:#ffffff14;border:1px solid #ffffff40;color:#eef4ff;box-shadow:inset 0 1px 0 #ffffff33;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}body:not(.skrin) #carta{padding-top:14px;padding-bottom:40px;height:246px}
+@media (orientation:portrait){
+body.skrin #carta{inset:auto;top:0;left:100vw;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);padding:52px calc(env(safe-area-inset-bottom,0px) + 14px) 10px calc(env(safe-area-inset-top,0px) + 14px)}
+body.skrin #carta .bar>div:nth-child(2){height:calc(100vw - 150px)}
+body.skrin #penuh{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);right:10px;transform:rotate(90deg)}
+}
+@media (orientation:portrait){
+body.skrin.kanan #carta{top:100vh;top:100dvh;left:0;transform:rotate(-90deg);padding:52px env(safe-area-inset-top,0px) 10px env(safe-area-inset-bottom,0px);padding-left:calc(env(safe-area-inset-bottom,0px) + 14px);padding-right:calc(env(safe-area-inset-top,0px) + 14px)}
+body.skrin.kanan #penuh{bottom:auto;right:auto;top:calc(env(safe-area-inset-top,0px) + 40px);left:-16px;transform:rotate(-90deg)}
+}
 </style>
 <form id="masuk"><h2>Bakso Kakcik</h2>
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
@@ -179,7 +195,8 @@ dialog{background:#0c1a45;color:#eef4ff;border:1.5px solid #22d3ee;border-radius
 <div class="two"><label>Paparan<select id="mod"><option value="hari">Harian</option><option value="bulan">Bulanan</option></select></label>
 <label><span id="labelMasa">Bulan</span><select id="masa2"></select></label></div>
 <div class="jubin" id="statP"></div>
-<div class="card" id="carta"></div>
+<div id="kotakCarta"><button type="button" id="penuh">⛶ Skrin penuh</button>
+<div class="card" id="carta"></div></div>
 <p class="mut kecilT">Jualan termasuk caj COD.</p>
 <h2>Customer</h2>
 <div class="jubin dua" id="statC"></div>
@@ -267,14 +284,18 @@ function lukis(){
   $("tajukSenarai").textContent="Senarai rekod · "+(tg?tg.split("-").reverse().join("/"):"Semua tarikh");
   $("senarai").replaceChildren(...(s.length?s.map(baris1):[el("p",bk!==null?"Belum ada belanja"+(bk?" "+bk:"")+".":f?"Belum ada order"+(f==="o"?"":" "+f)+".":"Belum ada rekod.","mut")]));
 }
-let titik=-1;
+let titik=-1,tekanAsal=-1;
+// tekan di luar graf: tutup butiran
+document.addEventListener("pointerdown",e=>{if(titik>=0&&!e.composedPath().includes($("graf"))){titik=-1;graf()}});
 function graf(){
   const h=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const t=iso(d),a=rekod.filter(x=>x.tarikh===t);
     const j=a.filter(x=>x.jenis==="order").reduce((s,x)=>s+x.jumlah+(x.caj||0),0),b=a.filter(x=>x.jenis==="belanja").reduce((s,x)=>s+x.jumlah,0);
     return{q:a.filter(x=>x.jenis==="order").reduce((s,x)=>s+x.qty,0),tg:d.getDate()+"/"+(d.getMonth()+1),n:["Aha","Isn","Sel","Rab","Kha","Jum","Sab"][d.getDay()],j,u:j-b}});
   const m=Math.max(1,...h.map(x=>x.j)),P=h.map((x,i)=>[20+i*50,112-x.j/m*90]),g=P.map(p=>p.join(",")).join(" ");
   $("graf").innerHTML='<svg viewBox="0 0 340 158"><polygon points="20,120 '+g+' 320,120" fill="#22d3ee22"/><polyline points="'+g+'" fill="none" stroke="#22d3ee" stroke-width="3"/>'+P.map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#fff"/><text x="'+p[0]+'" y="138" text-anchor="middle">'+h[i].n+'</text><text x="'+p[0]+'" y="152" text-anchor="middle">'+h[i].tg+'</text>').join("")+(titik<0?'<text x="335" y="12" text-anchor="end">Tekan titik untuk tengok bekas</text>':'<line x1="'+P[titik][0]+'" x2="'+P[titik][0]+'" y1="20" y2="122" stroke="#ffd54a" stroke-dasharray="4 3"/><circle cx="'+P[titik][0]+'" cy="'+P[titik][1]+'" r="6" fill="#ffd54a"/><rect x="40" y="0" width="260" height="18" rx="6" fill="#ffd54a"/><text x="170" y="13" text-anchor="middle" style="fill:#04122b;font-weight:700">'+h[titik].n+" "+h[titik].tg+" · "+h[titik].q+" bekas · "+rm(h[titik].j)+'</text>')+'</svg>';
-  $("graf").onpointerdown=$("graf").onpointermove=e=>{const r=$("graf").getBoundingClientRect(),i=Math.max(0,Math.min(6,Math.round(((e.clientX-r.left)/r.width*340-20)/50)));if(i!==titik){titik=i;graf()}};
+  const kira=e=>{const r=$("graf").getBoundingClientRect();return Math.max(0,Math.min(6,Math.round(((e.clientX-r.left)/r.width*340-20)/50)))};
+  $("graf").onpointerdown=e=>{const i=kira(e);tekanAsal=i;titik=i===titik?-1:i;graf()};
+  $("graf").onpointermove=e=>{if(!e.buttons)return;const i=kira(e);if(i!==tekanAsal){tekanAsal=titik=i;graf()}};
   const s=h[5].u,k=h[6].u;
   $("beza").textContent=$("tempoh").value==="hari"&&s>0?(k>=s?"↑ +":"↓ ")+((k-s)/s*100).toFixed(1)+"% berbanding semalam":"";
 }
@@ -373,6 +394,14 @@ $("pilih").oninput=lukis;
 $("peratus").oninput=lukis;
 $("batal").onclick=reset;
 $("mula").onclick=()=>buka("tambah");
+// ikut sensor: gamma positif = telefon dipusing ke kanan
+const sensor=e=>{if(e.gamma>35)document.body.classList.add("kanan");else if(e.gamma<-35)document.body.classList.remove("kanan")};
+$("penuh").addEventListener("click",()=>{
+  if(document.body.classList.contains("skrin")){removeEventListener("deviceorientation",sensor);document.body.classList.remove("kanan");return}
+  const mula=()=>addEventListener("deviceorientation",sensor),D=window.DeviceOrientationEvent;
+  if(D?.requestPermission)D.requestPermission().then(r=>{if(r==="granted")mula()}).catch(()=>{});else mula();
+});
+$("penuh").onclick=()=>{const p=document.body.classList.toggle("skrin");$("penuh").textContent=p?"✕ Tutup":"⛶ Skrin penuh"};
 function lihat(f){
   $("tapis").value=f;
   $("tglSenarai").value=$("tempoh").value==="hari"?iso(new Date()):$("tempoh").value==="pilih"?$("pilih").value:"";
