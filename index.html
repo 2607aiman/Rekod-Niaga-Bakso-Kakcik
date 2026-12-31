@@ -339,11 +339,12 @@ function lukis(){
 // customer yang order lebih daripada 1 hari, semua tarikh
 function senaraiRepeat(){
   const c=new Map();
-  rekod.filter(x=>x.jenis==="order").forEach(x=>{const k=kunci(x.nama),d=c.get(k)||{n:x.nama.trim(),h:new Set(),q:0,rm:0,akhir:""};d.h.add(x.tarikh);d.q+=x.qty;d.rm+=x.jumlah+(x.caj||0);if(x.tarikh>d.akhir)d.akhir=x.tarikh;c.set(k,d)});
-  const a=[...c.values()].filter(d=>d.h.size>1&&d.n.toLowerCase().includes($("cari").value.trim().toLowerCase())).sort((x,y)=>y.h.size-x.h.size||y.rm-x.rm);
+  rekod.filter(x=>x.jenis==="order").forEach(x=>{const k=kunci(x.nama),d=c.get(k)||{n:x.nama.trim(),h:new Set(),q:0,rm:0,akhir:""};d.h.add(x.tarikh);d.kali=(d.kali||0)+1;d.q+=x.qty;d.rm+=x.jumlah+(x.caj||0);if(x.tarikh>d.akhir)d.akhir=x.tarikh;c.set(k,d)});
+  const a=[...c.values()].filter(d=>d.kali>1&&d.n.toLowerCase().includes($("cari").value.trim().toLowerCase())).sort((x,y)=>y.kali-x.kali||y.rm-x.rm);
   $("tajukSenarai").textContent="Repeat order · "+a.length+" orang";
   $("senarai").replaceChildren(...(a.length?a.map(d=>{const i=el("div",undefined,"item"),kiri=el("div"),n=el("div",d.n,"nama");
-    kiri.append(n,el("div",d.h.size+" hari order · "+d.q+" bekas · last "+d.akhir.split("-").reverse().join("/"),"mut"));
+    kiri.append(n,el("div",d.kali+" kali order · "+d.q+" bekas · last "+d.akhir.split("-").reverse().join("/"),"mut"));
+    const t=el("span",undefined,"baris-tag");t.append(el("span","↻ Repeated Order","tag ulang"));kiri.append(t);
     i.append(kiri,el("div",rm(d.rm)));i.onclick=()=>sejarah(d.n);return i}):[el("p","Belum ada customer repeat.","mut")]));
 }
 let titik=-1,tekanAsal=-1,titikF=-1,tekanF=-1,tutupF=null;
