@@ -165,6 +165,7 @@ body:not(.skrinF) #penuhF{min-height:0;height:auto;box-shadow:inset 0 1px 0 #fff
 @media (prefers-reduced-motion:reduce){@keyframes denyut2{0%,100%{box-shadow:0 0 1px #ffc92833;filter:brightness(.95)}50%{box-shadow:0 0 7px 1px #ffc92899;filter:brightness(1.06)}}}
 #borang label:has(>#nama){grid-column:1/-1}#nama{width:100%;box-sizing:border-box}
 #nama,#butiran,#senarai .item>div:nth-child(1)>div:first-child,#cadang span,#topC td:first-child,#sejarah h2{text-transform:uppercase}
+.nota{display:block;margin-top:5px;padding:3px 9px;border-left:3px solid #ffc928;border-radius:4px 8px 8px 4px;background:#ffffff0f;color:#c9d6f5;font-size:12px;font-style:italic;text-transform:uppercase;overflow-wrap:anywhere}
 </style>
 <form id="masuk"><h2>Bakso Kakcik</h2>
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
@@ -332,7 +333,7 @@ function lukis(){
   const bk=f.startsWith("b:")?f.slice(2):null;
   const s=bk!==null?asas.filter(x=>x.jenis==="belanja"&&(!bk||x.kategori===bk)):f?asas.filter(x=>x.jenis==="order"&&(f==="o"||x.bayaran===f)):asas;
   $("tajukSenarai").textContent="Senarai rekod · "+(tg?tg.split("-").reverse().join("/"):"Semua tarikh");
-  const jumpa=cari?s.filter(x=>(x.nama||x.butiran||"").toLowerCase().includes(cari)):s;
+  const jumpa=cari?s.filter(x=>(x.nama||(x.butiran||"")+" "+x.kategori).toLowerCase().includes(cari)):s;
   $("senarai").replaceChildren(...(jumpa.length?jumpa.map(baris1):[el("p",bk!==null?"Belum ada belanja"+(bk?" "+bk:"")+".":f?"Belum ada order"+(f==="o"?"":" "+f)+".":"Belum ada rekod.","mut")]));
   if(cari&&!jumpa.length)$("senarai").replaceChildren(el("p","Tak jumpa \""+cari+"\".","mut"));
   if(f==="r")senaraiRepeat();
@@ -373,7 +374,8 @@ function sejarah(nama){
 }
 function baris1(x){
   const o=x.jenis==="order",d=el("div",undefined,o?"item":"item blj"),kiri=el("div"),kanan=el("div",undefined,"kanan");
-  kiri.append(el("div",o?label[x.id]||x.nama:x.butiran||"Belanja"),el("small",x.tarikh.split("-").reverse().join("/")+" · "+x.kategori+(o?" · "+x.qty+" pcs"+(x.caj?" (caj "+rm(x.caj)+")":""):"")));
+  kiri.append(el("div",o?label[x.id]||x.nama:x.kategori),el("small",x.tarikh.split("-").reverse().join("/")+(o?" · "+x.kategori:"")+(o?" · "+x.qty+" pcs"+(x.caj?" (caj "+rm(x.caj)+")":""):"")));
+  if(!o&&x.butiran)kiri.append(el("span",x.butiran,"nota"));
   if(o){const n=kiri.firstChild;n.classList.add("nama");n.onclick=()=>sejarah(x.nama)}
   if(o){const t=el("span",undefined,"baris-tag");t.append(el("span",x.bayaran,"tag "+x.bayaran));if(ulang.has(x.id))t.append(el("span","↻ Repeated Order","tag ulang"));kiri.lastChild.append(t)}
   kanan.append(el("div",(o?"+ ":"− ")+rm(x.jumlah),o?"":"bad"));
