@@ -216,6 +216,19 @@ nav button{display:flex!important;flex:none;width:100%;align-items:center;justif
 #t-tambah:not([hidden]){grid-template-columns:minmax(0,440px) minmax(0,1fr)}
 #senarai{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));column-gap:10px;align-items:start}
 }
+/* status bayaran */
+#senarai .item>div:nth-of-type(2){text-align:right}
+#senarai .item>.baris-tag{grid-column:2/-1;flex-wrap:wrap;margin:0}
+button.tag.status{width:auto;min-height:0;height:auto;margin:0;border:0;font:inherit;font-size:11px;font-weight:700;line-height:1.6;cursor:pointer;box-shadow:none;color:#fff}
+button.tag.status.belum{background:#e11d48}button.tag.status.sudah{background:#0b8f6a}
+#borang div:has(>.pilih[data-s=hantar]),#perlu{grid-column:1/-1}#perlu{margin:0;font-weight:700;color:#ffd54a}
+#bayarJubin>div{cursor:pointer}#bayarJubin>div:first-child{border-color:#e11d48}#bayarJubin>div:first-child b{color:#ff7a9c}#bayarJubin>div:last-child{border-color:#0b8f6a}#bayarJubin>div:last-child b{color:#5dfcc0}#bayarJubin span{display:block;font-size:11px;color:#93a8d8}
+#kadBayar>b{display:block;margin-bottom:6px}
+@media (min-width:700px) and (min-height:500px){#t-ringkas>#kadBayar{grid-column:1/-1}}
+#bayarDlg h2{margin-top:0}#bayarDlg .pilihan,#bayarDlg .dua-butang button{border:1px solid #1f4fa8;background:#12306e;color:#fff;border-radius:12px;padding:12px;font:inherit;font-weight:700;margin:0;width:100%}
+#bayarDlg .pilihan[aria-pressed=true]{background:#7c3aed;border-color:#a78bfa}#bayarDlg label{display:block;margin-top:10px}#bayarDlg label[hidden]{display:none}#bayarDlg input{display:block;width:100%;box-sizing:border-box;margin-top:4px}
+#bayarDlg .jumlah{font-size:18px;font-weight:800;color:#ffd54a;margin:12px 0}#bayarDlg .dua-butang{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;border:0}#bayarDlg .dua-butang .Cash{background:#0b8f6a}#bayarDlg .dua-butang .QR{background:#0a7cc4}#bayarDlg .batal{background:none;color:#93a8d8;border:1px solid #1f4fa8}
+.nota-simpan{grid-column:1/-1;margin:2px 0;padding:8px 11px;border-left:3px solid #ffc928;border-radius:4px 10px 10px 4px;background:#ffffff0f;color:#c9d6f5;font-size:12px;line-height:1.45}.nota-simpan b{color:#ffd54a}.nota-simpan[hidden]{display:none}
 </style>
 <form id="masuk"><h2>Bakso Kakcik</h2>
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
@@ -231,10 +244,11 @@ nav button{display:flex!important;flex:none;width:100%;align-items:center;justif
 <div class="tab" id="t-ringkas">
 <section class="card hero"><div class="atasUntung"><div><div class="mut">Untung</div><div id="untung" class="untung">RM 0.00</div><div id="beza"></div></div><div><div class="mut">Total jualan (termasuk caj COD)</div><div id="totalJ" class="untung">RM 0.00</div></div></div><div class="jubin dua" id="agih"></div></section>
 <div class="jubin" id="duit"></div>
+<section id="kadBayar"><b>Payment Overview</b><div class="jubin dua" id="bayarJubin"></div></section>
 <section class="card" id="kadGraf"><b>Graf Jualan 7 Hari</b><div id="graf"></div></section>
 <button type="button" id="mula">+ Tambah Rekod</button>
 <div class="card"><dl id="order"></dl></div>
-<div class="mut kecilT">Customer ikut bayaran</div>
+<div class="mut kecilT">Customer ikut COD / bayaran</div>
 <div class="jubin" id="cara"></div>
 <section class="card"><table><thead><tr><th>Kategori</th><th>Jualan</th><th>Belanja</th></tr></thead><tbody id="kat"></tbody></table></section>
 
@@ -253,21 +267,25 @@ nav button{display:flex!important;flex:none;width:100%;align-items:center;justif
 <div class="two"><label>Jumlah bekas<span class="langkah"><button type="button" data-q="-1">−</button><input id="qty" type="number" min="1" step="1" inputmode="numeric"><button type="button" data-q="1">+</button></span></label>
 <label>Harga 1 pcs (RM)<input id="harga" type="number" min="0" step="0.01" inputmode="decimal"></label></div>
 <label>Jumlah harga (RM), auto kira<input id="jumlah" readonly value="0.00"></label>
-<div>Jenis bayaran<div class="pilih" data-s="bayaran"><button type="button" data-v="Cash">💵 Cash</button><button type="button" data-v="QR">🔳 QR</button><button type="button" data-v="COD">👛 COD</button></div></div>
-<label class="sorok">Bayaran<select id="bayaran"><option>COD</option><option>QR</option><option>Cash</option></select></label>
+<div>Penghantaran<div class="pilih" data-s="hantar"><button type="button" data-v="cod">🛵 COD</button></div></div>
+<div>Jenis bayaran (kalau dah tahu)<div class="pilih" data-s="bayaran"><button type="button" data-v="Cash">💵 Cash</button><button type="button" data-v="QR">🔳 QR</button></div></div>
+<label class="sorok">Bayaran<select id="bayaran"><option value="">Belum tahu</option><option>Cash</option><option>QR</option><option value="COD" hidden>Belum pilih</option></select></label>
+<label class="sorok">Penghantaran<select id="hantar"><option value="">Tanpa COD</option><option value="cod">COD</option></select></label>
 <label id="bCaj">Caj COD (RM)<input id="caj" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+<p id="perlu"></p>
 </div>
 <div id="bBelanja" style="display:grid;gap:10px">
 <label>Butiran belanja<input autocapitalize="characters" id="butiran" maxlength="80"></label>
 <label>Jumlah belanja (RM)<input id="kos" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
 </div>
+<p class="nota-simpan">💡 Tak tahu lagi cara bayar? Tekan <b>Simpan</b> je. Bila dah bayar, tekan badge <b>Belum Bayar</b>.</p>
 <button id="simpan" disabled>Simpan rekod</button>
 <button type="button" class="kecil" id="batal" hidden>Batal edit</button>
 </form>
 
 <h2 id="tajukSenarai">Senarai rekod</h2>
 <input id="cari" type="search" placeholder="🔍 Cari nama customer atau barang" aria-label="Cari rekod" style="width:100%;box-sizing:border-box;margin-bottom:8px">
-<select id="tapis" aria-label="Tapis rekod"><option value="">Semua rekod</option><option>COD</option><option>QR</option><option>Cash</option><option value="o">Semua order</option><option value="r">🔁 Repeat order</option><option value="b:">Semua belanja</option><option value="b:Barang basah">Belanja: Barang basah</option><option value="b:Barang kering">Belanja: Barang kering</option><option value="b:Minyak kereta/motor">Belanja: Minyak kereta/motor</option></select>
+<select id="tapis" aria-label="Tapis rekod"><option value="">Semua rekod</option><option>COD</option><option>QR</option><option>Cash</option><option value="o">Semua order</option><option value="belum">Belum Bayar</option><option value="sudah">Sudah Bayar</option><option value="r">🔁 Repeat order</option><option value="b:">Semua belanja</option><option value="b:Barang basah">Belanja: Barang basah</option><option value="b:Barang kering">Belanja: Barang kering</option><option value="b:Minyak kereta/motor">Belanja: Minyak kereta/motor</option></select>
 <div class="two" style="align-items:end"><label>Filter tarikh<input id="tglSenarai" type="date"></label>
 <button type="button" class="kecil" id="tglKosong" style="height:38px">Semua tarikh</button></div>
 <div id="senarai"></div>
@@ -298,6 +316,25 @@ nav button{display:flex!important;flex:none;width:100%;align-items:center;justif
   document.getElementById("semangat").textContent=K[i]};
 window.tukarKata=papar})();
 </script>
+<script>
+// susun Home: ringkasan, bayaran, tambah, graf, kemudian butiran yang boleh dilipat
+(()=>{const g=i=>document.getElementById(i),cara=g("cara"),label=cara.previousElementSibling,kad=label.previousElementSibling,jadual=cara.nextElementSibling;
+const d=document.createElement("details");d.id="lanjut";const s=document.createElement("summary");s.textContent="Butiran lanjut";
+g("t-ringkas").append(d);d.append(s,kad,jadual);
+// kotak COD/QR/Cash ganti butang Tambah Rekod
+const k=document.createElement("div");k.id="kadCara";k.append(label,cara);
+g("duit").after(g("kadBayar"),k,g("kadGraf"))})();
+</script>
+<style>
+#lanjut>summary{list-style:none;cursor:pointer;text-align:center;padding:12px;border:1px solid #1f4fa8;border-radius:14px;background:#0c1a45;color:#22d3ee;font-weight:700}
+#lanjut>summary::-webkit-details-marker{display:none}#lanjut>summary::after{content:" ▾"}#lanjut[open]>summary::after{content:" ▴"}
+#lanjut>*+*{margin-top:10px}
+@media (min-width:700px) and (min-height:500px){#t-ringkas>#lanjut{grid-column:1/-1}}
+@media (min-width:1100px) and (min-height:500px){#t-ringkas>#kadBayar{grid-column:1;grid-row:3}#t-ringkas>#mula{grid-column:1;grid-row:4}#t-ringkas>#kadGraf{grid-column:2;grid-row:1/span 4}}
+#mula{display:none!important}#kadCara>.mut{margin:0 0 6px}
+@media (min-width:700px) and (min-height:500px){#t-ringkas>#kadCara{grid-column:1/-1}}
+@media (min-width:1100px) and (min-height:500px){#t-ringkas>#kadCara{grid-column:1;grid-row:4}}
+</style>
 <div id="alu" role="button" aria-label="Selamat datang, tekan untuk masuk"><div id="aluLogo"></div><h2>Selamat Datang</h2><p>Sistem Rekod Niaga</p><i></i></div>
 <style>
 #alu{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 35%,#17398a,#050b24 70%);color:#eef4ff;transition:opacity .5s;cursor:pointer}
@@ -355,7 +392,9 @@ function tukar(){
   $("bOrder").style.display=o?"contents":"none";$("bBelanja").style.display=o?"none":"contents";
   $("qty").required=$("harga").required=$("nama").required=o;$("kos").required=!o;
   $("qty").disabled=$("harga").disabled=$("nama").disabled=$("caj").disabled=!o;$("kos").disabled=o;
-  $("bCaj").hidden=$("bayaran").value!=="COD";
+  $("bCaj").hidden=$("hantar").value!=="cod";
+  $("perlu").hidden=!o;document.querySelector(".nota-simpan").hidden=!o;
+  $("perlu").textContent="Perlu dibayar: "+rm((Number($("qty").value)||0)*sen($("harga").value)+($("hantar").value==="cod"?sen($("caj").value):0));
   $("jumlah").value=((Number($("qty").value)||0)*sen($("harga").value)/100).toFixed(2);
 }
 function dalamTempoh(t){
@@ -370,6 +409,8 @@ function dalamTempoh(t){
 // satu customer satu nama: huruf besar/kecil dan jarak berlebihan diabaikan
 const kunci=n=>String(n||"").trim().replace(/\s+/g," ").toLowerCase();
 let label={},ulang=new Set(),pelanggan=new Map();
+// rekod lama: bayaran "COD" bermaksud hantar COD, dan dianggap sudah bayar
+const adaCod=x=>x.cod??x.bayaran==="COD",sudahBayar=x=>x.dibayar!==false;
 function nomborNama(){
   label={};ulang=new Set();pelanggan=new Map();
   rekod.filter(x=>x.jenis==="order").sort((a,b)=>a.tarikh.localeCompare(b.tarikh)||a.dibuat-b.dibuat).forEach(x=>{
@@ -388,6 +429,14 @@ function cadang(){
   kotak.hidden=!a.length;
   const l=$("nama").closest("label");kotak.style.top=l.offsetTop+l.offsetHeight+4+"px";
 }
+const ikut=(x,m)=>m==="COD"?adaCod(x):x.bayaran===m;
+// Payment Overview ikut tempoh; yang belum bayar dari semua tarikh ditunjuk sekali
+function gambaranBayar(o){
+  const nilai=a=>a.reduce((t,x)=>t+x.jumlah+(x.caj||0),0),belum=o.filter(x=>!sudahBayar(x)),sudah=o.filter(sudahBayar),semua=rekod.filter(x=>x.jenis==="order"&&!sudahBayar(x));
+  $("bayarJubin").replaceChildren(...[["Belum Bayar ›",belum],["Sudah Bayar ›",sudah]].map(([k,a],i)=>{const d=el("div");d.append(el("small",k),el("b",rm(nilai(a))),el("span",a.length+" order"));
+    if(!i&&semua.length>belum.length)d.append(el("span","Semua tarikh: "+semua.length+" · "+rm(nilai(semua))));
+    d.onclick=()=>{if(!i&&!belum.length&&semua.length){$("tapis").value="belum";$("tglSenarai").value="";lukis();buka("tambah");$("tajukSenarai").scrollIntoView()}else lihat(i?"sudah":"belum")};return d}));
+}
 function lukis(){
   nomborNama();
   prestasi();
@@ -397,10 +446,10 @@ function lukis(){
   const r=rekod.filter(x=>dalamTempoh(x.tarikh)).sort((a,b)=>b.tarikh.localeCompare(a.tarikh)||b.dibuat-a.dibuat);
   const o=r.filter(x=>x.jenis==="order"),b=r.filter(x=>x.jenis==="belanja");
   const jum=(a,f)=>a.reduce((s,x)=>s+(f?f(x):x.jumlah),0);
-  const jualan=jum(o),belanja=jum(b),untung=jualan+jum(o.filter(x=>x.bayaran==="COD"),x=>x.caj||0)-belanja;
+  const jualan=jum(o),belanja=jum(b),untung=jualan+jum(o.filter(adaCod),x=>x.caj||0)-belanja;
   const p=Math.min(100,Math.max(0,parseFloat($("peratus").value)||0));
   const gaji=Math.round(Math.max(0,untung)*p/100);
-  const cod=o.filter(x=>x.bayaran==="COD"),caj=jum(cod,x=>x.caj||0);
+  const cod=o.filter(adaCod),caj=jum(cod,x=>x.caj||0);
   const orang=a=>new Set(a.map(x=>kunci(x.nama))).size;
   const jubin=(id,a)=>$(id).replaceChildren(...a.map(([k,v])=>{const d=el("div");d.append(el("small",k),el("b",v));return d}));
   $("untung").textContent=rm(untung);$("untung").parentElement.classList.toggle("rugi",untung<0);
@@ -408,18 +457,19 @@ function lukis(){
   $("totalJ").textContent=rm(jualan+caj);
   jubin("duit",[["Jualan",rm(jualan+caj)],["Belanja",rm(belanja)],["Order",String(o.length)],["Bekas terjual",String(jum(o,x=>x.qty))]]);
   graf();
+  gambaranBayar(o);
   $("sapa").hidden=$("atas").hidden;
   $("order").replaceChildren(...[["Jualan",rm(jualan)],["Total caj COD",rm(caj)],["Hari berniaga",new Set(o.map(x=>x.tarikh)).size+" hari"],["Bekas terjual",jum(o,x=>x.qty)+" bekas"],["Customer",orang(o)+" orang"]].flatMap(([k,v])=>[el("dt",k),el("dd",v)]));
-  jubin("cara",["COD","QR","Cash"].map(m=>{const a=o.filter(x=>x.bayaran===m);return[m,orang(a)+" orang"]}));
-  ["COD","QR","Cash"].forEach((m,i)=>$("cara").children[i].append(el("b",rm(jum(o.filter(x=>x.bayaran===m),x=>x.jumlah+(x.caj||0))))));
+  jubin("cara",["COD","QR","Cash"].map(m=>{const a=o.filter(x=>ikut(x,m));return[m,orang(a)+" orang"]}));
+  ["COD","QR","Cash"].forEach((m,i)=>$("cara").children[i].append(el("b",rm(jum(o.filter(x=>ikut(x,m)),x=>x.jumlah+(x.caj||0))))));
   $("kat").replaceChildren(...[...KAT,"Minyak kereta/motor",...(b.some(x=>x.kategori==="Lain-lain")?["Lain-lain"]:[])].map(k=>{const tr=el("tr");tr.append(el("td",k),el("td",rm(jum(o.filter(x=>x.kategori===k)))),el("td",rm(jum(b.filter(x=>x.kategori===k)))));return tr}));
   const f=$("tapis").value,cari=$("cari").value.trim().toLowerCase(),tg=cari?"":$("tglSenarai").value;
   const asas=rekod.filter(x=>!tg||x.tarikh===tg).sort((a,b)=>b.tarikh.localeCompare(a.tarikh)||b.dibuat-a.dibuat);
   const bk=f.startsWith("b:")?f.slice(2):null;
-  const s=bk!==null?asas.filter(x=>x.jenis==="belanja"&&(!bk||x.kategori===bk)):f?asas.filter(x=>x.jenis==="order"&&(f==="o"||x.bayaran===f)):asas;
+  const s=bk!==null?asas.filter(x=>x.jenis==="belanja"&&(!bk||x.kategori===bk)):f?asas.filter(x=>x.jenis==="order"&&(f==="o"||(f==="belum"?!sudahBayar(x):f==="sudah"?sudahBayar(x):ikut(x,f)))):asas;
   $("tajukSenarai").textContent="Senarai rekod · "+(tg?tg.split("-").reverse().join("/"):"Semua tarikh");
   const jumpa=cari?s.filter(x=>(x.nama||(x.butiran||"")+" "+x.kategori).toLowerCase().includes(cari)):s;
-  $("senarai").replaceChildren(...(jumpa.length?jumpa.map(baris1):[el("p",bk!==null?"Belum ada belanja"+(bk?" "+bk:"")+".":f?"Belum ada order"+(f==="o"?"":" "+f)+".":"Belum ada rekod.","mut")]));
+  $("senarai").replaceChildren(...(jumpa.length?jumpa.map(baris1):[el("p",bk!==null?"Belum ada belanja"+(bk?" "+bk:"")+".":f?"Belum ada order"+(f==="o"?"":f==="belum"?" Belum Bayar":f==="sudah"?" Sudah Bayar":" "+f)+".":"Belum ada rekod.","mut")]));
   if(cari&&!jumpa.length)$("senarai").replaceChildren(el("p","Tak jumpa \""+cari+"\".","mut"));
   if(f==="r")senaraiRepeat();
 }
@@ -454,16 +504,30 @@ function sejarah(nama){
   const k=kunci(nama),a=rekod.filter(x=>x.jenis==="order"&&kunci(x.nama)===k).sort((p,q)=>q.tarikh.localeCompare(p.tarikh));
   const d=$("sejarah"),j=a.reduce((s,x)=>s+x.jumlah+(x.caj||0),0),q=a.reduce((s,x)=>s+x.qty,0);
   d.replaceChildren(el("h2",nama.trim()),el("p",a.length+" kali order · "+q+" bekas · "+rm(j)),
-    ...a.map(x=>el("div",x.tarikh.split("-").reverse().join("/")+" · "+x.qty+" bekas · "+x.bayaran+" · "+rm(x.jumlah+(x.caj||0)))));
+    ...a.map(x=>el("div",x.tarikh.split("-").reverse().join("/")+" · "+x.qty+" bekas · "+[adaCod(x)?"COD":"",x.bayaran==="COD"?"":x.bayaran,sudahBayar(x)?"Sudah Bayar":"Belum Bayar"].filter(Boolean).join(" · ")+" · "+rm(x.jumlah+(x.caj||0)))));
   const b=el("button","Tutup");b.type="button";b.onclick=()=>d.close();d.append(b);d.showModal();
 }
+// tekan Belum Bayar: pilih COD, caj dan cara bayar, terus siap
+function tanyaBayar(x){
+  let d=$("bayarDlg");if(!d){d=el("dialog");d.id="bayarDlg";document.body.append(d)}
+  let cod=adaCod(x);
+  const butang=(t,k)=>{const b=el("button",t,k);b.type="button";return b};
+  const bCod=butang("🛵 COD","pilihan"),label=el("label","Caj COD (RM)"),caj=el("input"),jum=el("p",undefined,"jumlah"),dua=el("div",undefined,"dua-butang"),batal=butang("Batal","batal");
+  caj.type="number";caj.min="0";caj.step="0.01";caj.inputMode="decimal";caj.placeholder="0.00";caj.value=x.caj?(x.caj/100).toFixed(2):"";label.append(caj);
+  const kiraCaj=()=>cod?Math.max(0,sen(caj.value)):0;
+  const papar=()=>{bCod.setAttribute("aria-pressed",cod);label.hidden=!cod;jum.textContent="Perlu dibayar: "+rm(x.jumlah+kiraCaj())};
+  bCod.onclick=()=>{cod=!cod;papar()};caj.oninput=papar;batal.onclick=()=>d.close();
+  ["Cash","QR"].forEach(m=>{const b=butang((m==="Cash"?"💵 ":"🔳 ")+"Bayar "+m,"bayar "+m);b.onclick=()=>{const{id,...data}=x;simpanDoc(id,{...data,bayaran:m,cod,caj:kiraCaj(),dibayar:true});d.close()};dua.append(b)});
+  d.replaceChildren(el("h2",label_nama(x)),bCod,label,jum,dua,batal);papar();d.showModal();
+}
+const label_nama=x=>label[x.id]||x.nama;
 function baris1(x){
   const o=x.jenis==="order",d=el("div",undefined,o?"item":"item blj"),kiri=el("div"),kanan=el("div",undefined,"kanan");
-  kiri.append(el("div",o?label[x.id]||x.nama:x.kategori),el("small",x.tarikh.split("-").reverse().join("/")+(o?" · "+x.kategori:"")+(o?" · "+x.qty+" pcs"+(x.caj?" (caj "+rm(x.caj)+")":""):"")));
+  kiri.append(el("div",o?label[x.id]||x.nama:x.kategori),el("small",x.tarikh.split("-").reverse().join("/")+(o?" · "+x.kategori:"")+(o?" · "+x.qty+" pcs"+(x.caj?" (termasuk caj "+rm(x.caj)+")":""):"")));
   if(!o&&x.butiran)kiri.append(el("span",x.butiran,"nota"));
   if(o){const n=kiri.firstChild;n.classList.add("nama");n.onclick=()=>sejarah(x.nama)}
-  if(o){const t=el("span",undefined,"baris-tag");t.append(el("span",x.bayaran,"tag "+x.bayaran));if(ulang.has(x.id))t.append(el("span","↻ Repeated Order","tag ulang"));kiri.lastChild.append(t)}
-  kanan.append(el("div",(o?"+ ":"− ")+rm(x.jumlah),o?"":"bad"));
+  
+  kanan.append(el("div",(o?"+ ":"− ")+rm(x.jumlah+(o?x.caj||0:0)),o?"":"bad"));
   if(boleh){
     const e=el("button","Edit","kecil"),h=el("button","Padam","kecil");e.type=h.type="button";
     e.onclick=()=>mula(x);
@@ -473,16 +537,24 @@ function baris1(x){
     };
     kanan.append(e," ",h);
   }
-  d.append(kiri,kanan);return d;
+  d.append(kiri,kanan);if(o){const t=el("span",undefined,"baris-tag"),tag=(k,c)=>t.append(el("span",k,"tag "+c));
+    if(ulang.has(x.id))tag("↻ Repeated Order","ulang");
+    if(adaCod(x))tag("COD","COD");
+    if(x.bayaran==="Cash")tag("Cash","Cash");
+    if(x.bayaran==="QR")tag("QR","QR");
+    const b=el("button",sudahBayar(x)?"Sudah Bayar":"Belum Bayar","tag status "+(sudahBayar(x)?"sudah":"belum"));b.type="button";
+    b.onclick=()=>{if(!sudahBayar(x))return tanyaBayar(x);const{id,...data}=x;b.disabled=true;simpanDoc(id,{...data,dibayar:false})};
+    t.append(b);d.append(t)}
+  return d;
 }
 function mula(x){
   edit=x.id;$("jenis").value=x.jenis;isiKategori(x.kategori);$("tarikh").value=x.tarikh;
-  if(x.jenis==="order"){$("nama").value=x.nama;$("qty").value=x.qty;$("harga").value=(x.harga/100).toFixed(2);$("bayaran").value=x.bayaran;$("caj").value=x.caj?(x.caj/100).toFixed(2):""}
+  if(x.jenis==="order"){$("nama").value=x.nama;$("qty").value=x.qty;$("harga").value=(x.harga/100).toFixed(2);$("bayaran").value=x.bayaran;$("hantar").value=adaCod(x)?"cod":"";$("caj").value=x.caj?(x.caj/100).toFixed(2):""}
   else{$("butiran").value=x.butiran;$("kos").value=(x.jumlah/100).toFixed(2)}
   tukar();$("tajuk").textContent="Edit rekod";$("batal").hidden=false;buka("tambah");
 }
 function reset(){
-  edit=null;$("tarikh").value=iso(new Date());["nama","qty","harga","caj","butiran","kos"].forEach(i=>$(i).value="");
+  edit=null;$("bayaran").value="";$("hantar").value="";$("tarikh").value=iso(new Date());["nama","qty","harga","caj","butiran","kos"].forEach(i=>$(i).value="");
   $("tajuk").textContent="Tambah rekod";$("batal").hidden=true;tukar();
 }
 let simpanDoc,padam;
@@ -512,7 +584,7 @@ function prestasi(){
   $("topC").replaceChildren(...org.slice(0,5).map(d=>{const tr=el("tr");tr.append(el("td",d.n),el("td",String(d.h.size)),el("td",String(d.q)),el("td",rm(d.rm)));return tr}));
   // cash flow ikut tempoh yang dipilih (bulan atau tahun)
   const nilai=x=>x.jumlah+(x.caj||0),dalam=rekod.filter(x=>x.tarikh.startsWith(v)),
-  tambah=(a,j)=>a.filter(x=>x.jenis===j).reduce((t,x)=>t+nilai(x),0),
+  tambah=(a,j)=>a.filter(x=>x.jenis===j&&(j!=="order"||sudahBayar(x))).reduce((t,x)=>t+nilai(x),0),
   masuk=tambah(dalam,"order"),keluar=tambah(dalam,"belanja"),sampai=rekod.filter(x=>x.tarikh.slice(0,v.length)<=v);
   $("statF").replaceChildren(...[["Duit masuk",masuk,"#5dfcc0"],["Duit keluar",keluar,"#ff7a9c"],["Baki tempoh ini",masuk-keluar,"#fff"],["Baki terkumpul",tambah(sampai,"order")-tambah(sampai,"belanja"),"#ffd54a"]].map(([k,n,w])=>{const d=el("div"),b=el("b",rm(n));b.style.color=w;d.append(el("small",k),b);return d}));
   const hari=[...new Set(dalam.map(x=>x.tarikh))].sort();let m=0,k=0;
@@ -595,14 +667,14 @@ function lihat(f){
 }
 const tekan=(id,senarai)=>$(id).onclick=e=>{const i=[...$(id).children].indexOf(e.target.closest("#"+id+">div"));if(i>=0)lihat(senarai[i])};
 tekan("duit",["o","b:","o","o"]);tekan("cara",["COD","QR","Cash"]);
-document.querySelectorAll(".pilih button").forEach(b=>b.onclick=()=>{const s=$(b.parentElement.dataset.s);s.value=b.dataset.v;if(s.id==="jenis")isiKategori();tukar()});
+document.querySelectorAll(".pilih button").forEach(b=>b.onclick=()=>{const s=$(b.parentElement.dataset.s);s.value=s.value===b.dataset.v&&s.id!=="jenis"?"":b.dataset.v;if(s.id==="jenis")isiKategori();tukar()});
 document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{$("qty").value=Math.max(1,(Number($("qty").value)||0)+Number(b.dataset.q));tukar()});
 $("borang").onsubmit=async ev=>{
   ev.preventDefault();
   const o=$("jenis").value==="order",id=edit||Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const lama=rekod.find(x=>x.id===id);
   const x={jenis:$("jenis").value,tarikh:$("tarikh").value,kategori:$("kategori").value,dibuat:lama?lama.dibuat:Date.now()};
-  if(o)Object.assign(x,{nama:$("nama").value.trim().replace(/\s+/g," ").toUpperCase(),qty:Number($("qty").value),harga:sen($("harga").value),jumlah:Number($("qty").value)*sen($("harga").value),bayaran:$("bayaran").value,caj:$("bayaran").value==="COD"?sen($("caj").value):0});
+  if(o)Object.assign(x,{nama:$("nama").value.trim().replace(/\s+/g," ").toUpperCase(),qty:Number($("qty").value),harga:sen($("harga").value),jumlah:Number($("qty").value)*sen($("harga").value),bayaran:$("bayaran").value,cod:$("hantar").value==="cod",caj:$("hantar").value==="cod"?sen($("caj").value):0,dibayar:lama?sudahBayar(lama):false});
   else Object.assign(x,{butiran:$("butiran").value.trim().toUpperCase(),jumlah:sen($("kos").value)});
   $("simpan").disabled=true;
   document.activeElement?.blur();
