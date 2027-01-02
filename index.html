@@ -913,7 +913,7 @@ function oLukis(list){
   $("oStatus").textContent=list.length?list.length+" order belum selesai":"Belum ada order.";
   $("oSenarai").replaceChildren(...list.map(x=>{
     const c=el("section",undefined,"card"),ref=doc(fs,"kedai","utama","pesanan",x.id),barang=x.qty*HARGA,extra=oExtra(x),khas=oKhas(x).map(k=>KHAS[k][0]);
-    c.append(el("b",x.nama+(x.status?" (diterima)":" (BARU)")),el("p",x.tel+", bayar "+x.bayar),el("p","Bakso × "+x.qty+", "+rm(barang)),el("p",x.alamat));
+    c.append(el("b",x.nama+(x.status==="rekod"?" (dalam rekod)":x.status?" (diterima)":" (BARU)")),el("p",x.tel+", bayar "+x.bayar),el("p","Bakso × "+x.qty+", "+rm(barang)),el("p",x.alamat));
     c.append(el("p","🛵 Waktu COD: "+(x.masa||"-")),el("p","🍜 "+(oKhas(x).map(k=>KHAS[k][0]+" ("+(KHAS[k][1]?rm(KHAS[k][1]):"FREE")+")").join(", ")||"Tiada request")+". Caj tambahan "+rm(extra)),el("p","Jumlah sebelum COD "+rm(barang+extra)));
     oPaut("Buka Google Maps","https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(x.loc||x.alamat),c);
     if(!x.status){
@@ -922,13 +922,20 @@ function oLukis(list){
     }else{
       const jum=barang+extra+x.caj;let tel=x.tel.replace(/\D/g,"");if(tel[0]==="0")tel="6"+tel;
       c.append(el("p","COD "+rm(x.caj)+". Jumlah "+rm(jum)));
-      oPaut("WhatsApp customer","https://wa.me/"+tel+"?text="+encodeURIComponent("Hi "+x.nama+", order bakso × "+x.qty+" dah diterima. Request: "+(khas.join(", ")||"tiada")+". Waktu COD: "+(x.masa||"-")+". Harga "+rm(barang)+" + tambahan "+rm(extra)+" + COD "+rm(x.caj)+" = "+rm(jum)+". "+(x.bayar==="QR"?"Saya hantar QR, lepas bayar hantar resit ya.":"Sila sediakan wang secukupnya ya.")),c);
-      oBtn("Dah dibayar, masuk rekod",c,()=>{
-        const b=writeBatch(fs);
-        b.set(doc(fs,"kedai","utama","rekod","p"+x.id),{jenis:"order",tarikh:iso(new Date()),kategori:"Bakso",nama:x.nama.trim().toUpperCase(),qty:x.qty,harga:HARGA,jumlah:barang+extra,khas,cajKhas:extra,masa:x.masa||"",bayaran:x.bayar==="QR"?"QR":"Cash",cod:true,caj:x.caj,dibayar:true,dibuat:Date.now()});
-        b.delete(ref);b.commit().catch(gagal);
-      });
+      oPaut("💬 Contact customer","https://wa.me/"+tel+"?text="+encodeURIComponent("Hi "+x.nama+", order bakso × "+x.qty+" dah diterima. Request: "+(khas.join(", ")||"tiada")+". Waktu COD: "+(x.masa||"-")+". Harga "+rm(barang)+" + tambahan "+rm(extra)+" + COD "+rm(x.caj)+" = "+rm(jum)+". "+(x.bayar==="QR"?"Saya hantar QR, lepas bayar hantar resit ya.":"Sila sediakan wang secukupnya ya.")+"\n\nTerima kasih support Bakso KakCik ☺️"),c);
     }
+    const inp=x.status?null:c.querySelector('input[type="number"]');
+    const m=el("button","Masuk rekod");m.type="button";c.append(m);
+    if(x.status==="rekod"){m.remove();oBtn("Order selesai",c,()=>{if(confirm("Dah selesai hantar "+x.nama+"? Rekod jualan kekal."))deleteDoc(ref).catch(gagal)});return c}
+    const caj=()=>x.status?x.caj:(inp.value!==""&&+inp.value>=0?sen(inp.value):null);
+    const warna=()=>{const ok=caj()!==null;m.disabled=!ok;m.style.cssText=ok?"background:#16a34a;color:#fff;border-color:#16a34a;font-weight:700":"opacity:.5"};
+    inp?.addEventListener("input",warna);warna();
+    m.onclick=()=>{
+      const k=caj();if(k===null)return;m.disabled=true;
+      const b=writeBatch(fs);
+      b.set(doc(fs,"kedai","utama","rekod","p"+x.id),{jenis:"order",tarikh:iso(new Date()),kategori:"Bakso",nama:x.nama.trim().toUpperCase(),qty:x.qty,harga:HARGA,jumlah:barang+extra,khas,cajKhas:extra,masa:x.masa||"",bayaran:x.bayar==="QR"?"QR":"Cash",cod:true,caj:k,dibayar:false,dibuat:Date.now()});
+      b.set(ref,{status:"rekod",caj:k},{merge:true});b.commit().catch(gagal);
+    };
     oBtn("Batalkan order",c,()=>{if(confirm("Buang order "+x.nama+"?"))deleteDoc(ref).catch(gagal)});
     return c;
   }));
