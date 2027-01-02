@@ -266,7 +266,7 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}nav button{font-size
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
 <label>Password<input id="kunci" type="password" autocomplete="current-password" required></label>
 <button>Log masuk</button><p class="mut" id="ralat" role="alert"></p></form>
-<style>nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}#oSenarai p{margin:4px 0}#oSenarai a,#oSenarai button{display:block;box-sizing:border-box;width:100%;margin-top:8px;padding:10px;text-align:center;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--acc);font:inherit;text-decoration:none}</style>
+<style>nav{grid-template-columns:repeat(6,minmax(0,1fr))!important}#tetapan label{display:block;margin-top:8px}#tetapan input:not([type=checkbox]),#tetapan textarea,#tetapan button{display:block;box-sizing:border-box;width:100%;padding:10px;margin-top:6px;border-radius:12px;border:1px solid var(--line);background:var(--field);color:inherit;font:inherit}#sMasa div{display:flex;gap:6px;align-items:center}#sMasa button{width:auto!important}#oSenarai p{margin:4px 0}#oSenarai a,#oSenarai button{display:block;box-sizing:border-box;width:100%;margin-top:8px;padding:10px;text-align:center;border-radius:12px;border:1px solid var(--line);background:var(--field);color:var(--acc);font:inherit;text-decoration:none}</style>
 <main>
 <h1 class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 92" width="300" height="92" role="img" aria-label="Bakso Kakcik"><circle cx="46" cy="46" r="44" fill="#c8201a" stroke="#ffc928" stroke-width="3"/><g fill="none" stroke="#fff4dc" stroke-width="3" stroke-linecap="round"><path d="M33 29c-6-7 5-9-1-17"/><path d="M47 27c-6-7 5-9-1-17"/><path d="M61 29c-6-7 5-9-1-17"/></g><g fill="#d8b49a" stroke="#8c5a41" stroke-width="1.5"><circle cx="32" cy="47" r="11"/><circle cx="60" cy="47" r="11"/><circle cx="46" cy="43" r="13"/></g><g fill="#4caf50"><rect x="40" y="33" width="7" height="3" rx="1.5" transform="rotate(-20 43 34)"/><rect x="50" y="37" width="7" height="3" rx="1.5" transform="rotate(30 53 38)"/><rect x="28" y="40" width="7" height="3" rx="1.5"/></g><path d="M14 50h64c-1 17-14 28-32 28S15 67 14 50z" fill="#fff4dc"/><path d="M19 58h54" stroke="#ffc928" stroke-width="4"/><rect x="34" y="77" width="24" height="5" rx="2" fill="#fff4dc"/><g font-family="'Arial Black',Arial,sans-serif" font-weight="900" paint-order="stroke" stroke="#8e120e" stroke-width="6" stroke-linejoin="round"><text x="102" y="50" font-size="44" fill="#ffc928" textLength="186" lengthAdjust="spacingAndGlyphs">BAKSO</text><text x="104" y="80" font-size="26" fill="#fff" textLength="182" lengthAdjust="spacing">KAKCIK</text></g></svg></h1>
 <p class="sapa" id="sapa"><b id="hai">Hai Boss ! 👋</b><span style="display:flex;align-items:center;gap:8px"><span id="siapa" style="color:var(--acc);font-size:13px"></span><button type="button" id="keluarAtas" aria-label="Log keluar" title="Log keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21a7 7 0 0 1 12-4.9M14 12h8M19 9l3 3-3 3"/></svg><span></span></button></span><span class="jalan"><span id="semangat">Semoga hari ini laris manis!</span></span></p>
@@ -366,7 +366,13 @@ nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}nav button{font-size
 <section class="card" id="pBekas"></section>
 <form id="pBorang" class="card"><label>Target gaji bulanan (RM)<input type="number" id="pSasar" min="1" step="1" inputmode="numeric" required></label><button id="pSimpan">Simpan target</button></form>
 </div>
-<div class="tab" id="t-order" hidden><section class="card"><b>Order dari customer</b><p id="oStatus">Belum ada order.</p></section><div id="oSenarai"></div></div>
+<div class="tab" id="t-order" hidden><section class="card"><b>Order dari customer</b><p id="oStatus">Belum ada order.</p></section><details class="card" id="tetapan"><summary>⚙️ Tetapan kedai</summary>
+<label>No. WhatsApp<input id="sWa" type="tel" placeholder="60123456789"></label>
+<p>Waktu COD (tanda = aktif)</p><div id="sMasa"></div><button type="button" id="sTambah">+ Tambah waktu</button>
+<label><input id="sTutup" type="checkbox"> Tutup operasi</label>
+<label>Pengumuman<textarea id="sMesej" rows="5"></textarea></label>
+<label>Cuti dari<input id="sDari" type="date"></label><label>Hingga<input id="sHingga" type="date"></label>
+<button type="button" id="sSimpan">Simpan tetapan</button><p id="sStat" role="status"></p></details><div id="oSenarai"></div></div>
 </main>
 <script>
 // kata semangat: ayat seterusnya setiap kali login atau app dibuka
@@ -632,7 +638,7 @@ function sejarah(nama){
   const k=kunci(nama),a=rekod.filter(x=>x.jenis==="order"&&kunci(x.nama)===k).sort((p,q)=>q.tarikh.localeCompare(p.tarikh));
   const d=$("sejarah"),j=a.reduce((s,x)=>s+x.jumlah+(x.caj||0),0),q=a.reduce((s,x)=>s+x.qty,0);
   d.replaceChildren(el("h2",nama.trim()),el("p",a.length+" kali order · "+q+" bekas · "+rm(j)),
-    ...a.map(x=>el("div",x.tarikh.split("-").reverse().join("/")+" · "+x.qty+" bekas · "+[adaCod(x)?"COD":"",x.bayaran==="COD"?"":x.bayaran,sudahBayar(x)?"Sudah Bayar":"Belum Bayar"].filter(Boolean).join(" · ")+" · "+rm(x.jumlah+(x.caj||0)))));
+    ...a.map(x=>el("div",x.tarikh.split("-").reverse().join("/")+" · "+x.qty+" bekas · "+(x.khas?.length?x.khas.join(", ")+" · ":"")+(x.masa?"COD "+x.masa+" · ":"")+[adaCod(x)?"COD":"",x.bayaran==="COD"?"":x.bayaran,sudahBayar(x)?"Sudah Bayar":"Belum Bayar"].filter(Boolean).join(" · ")+" · "+rm(x.jumlah+(x.caj||0)))));
   const b=el("button","Tutup");b.type="button";b.onclick=()=>d.close();d.append(b);d.showModal();
 }
 // tekan Belum Bayar: pilih COD, caj dan cara bayar, terus siap
@@ -876,24 +882,50 @@ const ting=()=>{if(!oAudio)return;const o=oAudio.createOscillator(),g=oAudio.cre
 const oBtn=(t,p,f)=>{const b=el("button",t);b.type="button";b.onclick=f;p.append(b)};
 const oPaut=(t,h,p)=>{const a=el("a",t);a.href=h;a.target="_blank";a.rel="noopener";p.append(a)};
 const HARGA=700;
+const KHAS={sambal:["Sambal lebih",50],pentol:["Pentol lebih (1 pcs)",50],kuah:["Kuah lebih",0],mee:["Mee lebih",30]};
+const oKhas=x=>(x.extra||[]).filter(k=>KHAS[k]);
+const oExtra=x=>oKhas(x).reduce((t,k)=>t+KHAS[k][1],0);
+const awam=()=>doc(fs,"awam","kedai");
+const MESEJ="🌸 Bakso KakCik Bercuti!\n\nKami bercuti buat sementara waktu.\n\nTerima kasih atas sokongan anda. Kami akan kembali beroperasi seperti biasa tidak lama lagi.\n\nTerima kasih! ❤️";
+let sKotor=false,sHenti=null;
+function sBaris(m){
+  const d=el("div"),a=el("input"),t=el("input"),x=el("button","Padam");
+  a.type="checkbox";a.checked=m.on;t.value=m.t;t.maxLength=30;x.type="button";x.onclick=()=>{d.remove();sKotor=true};
+  d.append(a,t,x);$("sMasa").append(d);
+}
+function sIsi(v){
+  $("sWa").value=v.wa||"";$("sTutup").checked=!!v.tutup;$("sMesej").value=v.mesej??MESEJ;$("sDari").value=v.dari||"";$("sHingga").value=v.hingga||"";
+  $("sMasa").replaceChildren();
+  (v.masa||["12.00 tengah hari","2.00 petang","4.00 petang"].map(t=>({t,on:true}))).forEach(sBaris);
+}
+$("tetapan").addEventListener("input",()=>sKotor=true);
+$("sTambah").onclick=()=>{sBaris({t:"",on:true});sKotor=true};
+$("sSimpan").onclick=async()=>{
+  let wa=$("sWa").value.replace(/\D/g,"");if(wa[0]==="0")wa="6"+wa;
+  const masa=[...$("sMasa").children].map(d=>({on:d.children[0].checked,t:d.children[1].value.trim()})).filter(m=>m.t);
+  $("sStat").textContent="Menyimpan...";
+  try{await setDoc(awam(),{wa,masa,tutup:$("sTutup").checked,mesej:$("sMesej").value.trim(),dari:$("sDari").value,hingga:$("sHingga").value});sKotor=false;$("sStat").textContent="Disimpan ✅"}
+  catch{$("sStat").textContent="Gagal simpan. Semak Firestore Rules."}
+};
 function oLukis(list){
   const baru=list.filter(x=>!x.status).length;
   $("oLabel").textContent=baru?"Order ("+baru+")":"Order";
   $("oStatus").textContent=list.length?list.length+" order belum selesai":"Belum ada order.";
   $("oSenarai").replaceChildren(...list.map(x=>{
-    const c=el("section",undefined,"card"),ref=doc(fs,"kedai","utama","pesanan",x.id),barang=x.qty*HARGA;
+    const c=el("section",undefined,"card"),ref=doc(fs,"kedai","utama","pesanan",x.id),barang=x.qty*HARGA,extra=oExtra(x),khas=oKhas(x).map(k=>KHAS[k][0]);
     c.append(el("b",x.nama+(x.status?" (diterima)":" (BARU)")),el("p",x.tel+", bayar "+x.bayar),el("p","Bakso × "+x.qty+", "+rm(barang)),el("p",x.alamat));
+    c.append(el("p","🛵 Waktu COD: "+(x.masa||"-")),el("p","🍜 "+(oKhas(x).map(k=>KHAS[k][0]+" ("+(KHAS[k][1]?rm(KHAS[k][1]):"FREE")+")").join(", ")||"Tiada request")+". Caj tambahan "+rm(extra)),el("p","Jumlah sebelum COD "+rm(barang+extra)));
     oPaut("Buka Google Maps","https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(x.loc||x.alamat),c);
     if(!x.status){
       const i=el("input");i.type="number";i.min="0";i.step="0.50";i.inputMode="decimal";i.placeholder="Caj COD (RM)";c.append(i);
       oBtn("Terima order",c,()=>{if(i.value===""||+i.value<0){i.focus();return}setDoc(ref,{status:"terima",caj:sen(i.value)},{merge:true}).catch(gagal)});
     }else{
-      const jum=barang+x.caj;let tel=x.tel.replace(/\D/g,"");if(tel[0]==="0")tel="6"+tel;
+      const jum=barang+extra+x.caj;let tel=x.tel.replace(/\D/g,"");if(tel[0]==="0")tel="6"+tel;
       c.append(el("p","COD "+rm(x.caj)+". Jumlah "+rm(jum)));
-      oPaut("WhatsApp customer","https://wa.me/"+tel+"?text="+encodeURIComponent("Hi "+x.nama+", order bakso × "+x.qty+" dah diterima. Harga "+rm(barang)+" + COD "+rm(x.caj)+" = "+rm(jum)+". "+(x.bayar==="QR"?"Saya hantar QR, lepas bayar hantar resit ya.":"Sila sediakan wang secukupnya ya.")),c);
+      oPaut("WhatsApp customer","https://wa.me/"+tel+"?text="+encodeURIComponent("Hi "+x.nama+", order bakso × "+x.qty+" dah diterima. Request: "+(khas.join(", ")||"tiada")+". Waktu COD: "+(x.masa||"-")+". Harga "+rm(barang)+" + tambahan "+rm(extra)+" + COD "+rm(x.caj)+" = "+rm(jum)+". "+(x.bayar==="QR"?"Saya hantar QR, lepas bayar hantar resit ya.":"Sila sediakan wang secukupnya ya.")),c);
       oBtn("Dah dibayar, masuk rekod",c,()=>{
         const b=writeBatch(fs);
-        b.set(doc(fs,"kedai","utama","rekod","p"+x.id),{jenis:"order",tarikh:iso(new Date()),kategori:"Bakso",nama:x.nama.trim().toUpperCase(),qty:x.qty,harga:HARGA,jumlah:barang,bayaran:x.bayar==="QR"?"QR":"Cash",cod:true,caj:x.caj,dibayar:true,dibuat:Date.now()});
+        b.set(doc(fs,"kedai","utama","rekod","p"+x.id),{jenis:"order",tarikh:iso(new Date()),kategori:"Bakso",nama:x.nama.trim().toUpperCase(),qty:x.qty,harga:HARGA,jumlah:barang+extra,khas,cajKhas:extra,masa:x.masa||"",bayaran:x.bayar==="QR"?"QR":"Cash",cod:true,caj:x.caj,dibayar:true,dibuat:Date.now()});
         b.delete(ref);b.commit().catch(gagal);
       });
     }
@@ -902,8 +934,9 @@ function oLukis(list){
   }));
 }
 onAuthStateChanged(auth,u=>{
-  oHenti?.();oHenti=null;oLukis([]);
+  oHenti?.();oHenti=null;oLukis([]);sHenti?.();sHenti=null;sKotor=false;
   if(!u)return;
+  sHenti=onSnapshot(awam(),d=>{if(!sKotor)sIsi(d.data()||{})},()=>$("sStat").textContent="Tak dapat baca tetapan. Semak Firestore Rules.");
   let pertama=true;
   oHenti=onSnapshot(oCol(),s=>{
     if(!pertama&&s.docChanges().some(c=>c.type==="added"))ting();
